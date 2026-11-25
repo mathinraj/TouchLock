@@ -98,6 +98,19 @@ function createSiteEntry(sites, host) {
 
 // ── Idle lock while media plays ──────────────────
 
+const IDLE_TIMEOUT_PRESETS = [60, 300, 900, 1800, 3600];
+// chrome.idle rejects detection intervals above 4 hours.
+const IDLE_CUSTOM_MAX_MINUTES = 240;
+
+function formatIdleTimeout(seconds) {
+  const total = Math.max(1, Math.round((seconds || 300) / 60));
+  const hours = Math.floor(total / 60);
+  const mins = total % 60;
+  if (!hours) return `${mins} min`;
+  const h = hours === 1 ? '1 hour' : `${hours} hours`;
+  return mins ? `${h} ${mins} min` : h;
+}
+
 const IDLE_MEDIA_DEFAULTS = {
   enabled: true,
   scope: 'all',          // 'all' | 'sites'

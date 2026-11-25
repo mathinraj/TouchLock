@@ -481,13 +481,15 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
 
 // ── Remote version check ─────────────────────────
 
-const VERSIONS_URL = 'https://raw.githubusercontent.com/mathinraj/mathinraj/main/promotions/versions.json';
+const RELEASES_URL = 'https://api.github.com/repos/mathinraj/TouchLock/releases?per_page=10';
 
 const UPDATE_CHECK_ALARM = 'update-check';
 const MAX_UPDATE_NOTE = 90;
 
 function asVersion(value) {
-  return typeof value === 'string' && /^\d+(\.\d+){0,3}$/.test(value.trim()) ? value.trim() : null;
+  if (typeof value !== 'string') return null;
+  const v = value.trim().replace(/^v/i, '');
+  return /^\d+(\.\d+){0,3}$/.test(v) ? v : null;
 }
 
 function asNote(value) {
@@ -497,35 +499,62 @@ function asNote(value) {
   return note.length > MAX_UPDATE_NOTE ? note.slice(0, MAX_UPDATE_NOTE - 1).trimEnd() + '…' : note;
 }
 
-// versions.json keeps "touchlock" as a plain string for versions before 1.5.4,
-// which only read that key. "touchlock_release" adds a master version, a
-// one-line note, and per-browser overrides for stores that update later.
-function resolveRelease(versions) {
-  const release = versions.touchlock_release && typeof versions.touchlock_release === 'object'
-    ? versions.touchlock_release : {};
-  const browsers = release.browsers && typeof release.browsers === 'object' ? release.browsers : {};
-  const own = browsers[browserName()] && typeof browsers[browserName()] === 'object'
-    ? browsers[browserName()] : {};
+// Release bodies may carry two optional HTML comments, invisible on GitHub:
+//   <!-- stores: chrome firefox -->  only these stores have this version yet
+//   <!-- note: One-line summary -->  overrides the summary shown to users
+// Without a stores comment, the release counts for every browser.
+function releaseStores(body) {
+  const m = body.match(/<!--\s*stores:\s*([^>]*?)\s*-->/i);
+  return m ? m[1].toLowerCase().split(/[\s,]+/).filter(Boolean) : null;
+}
 
-  const ownVersion = asVersion(own.version);
-  if (ownVersion) return { version: ownVersion, note: asNote(own.note) };
+function plainText(markdown) {
+  return markdown
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[*_`~]/g, '')
+    .trim();
+}
 
-  const masterVersion = asVersion(release.version);
-  if (masterVersion) return { version: masterVersion, note: asNote(own.note) || asNote(release.note) };
+function releaseNote(body) {
+  const override = body.match(/<!--\s*note:\s*([\s\S]*?)\s*-->/i);
+  if (override) return asNote(override[1]);
+  const paragraph = body
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .split(/\r?\n\s*\r?\n/)
+    .map(p => p.trim())
+    .find(p => p && !/^(#|[-*+]\s|\d+\.\s|>|\|)/.test(p));
+  return paragraph ? asNote(plainText(paragraph)) : null;
+}
 
-  return { version: asVersion(versions.touchlock), note: null };
+function latestReleaseFor(releases, browser) {
+  let best = null;
+  for (const release of Array.isArray(releases) ? releases : []) {
+    if (!release || release.draft || release.prerelease) continue;
+    const version = asVersion(release.tag_name);
+    if (!version) continue;
+    const body = typeof release.body === 'string' ? release.body : '';
+    const stores = releaseStores(body);
+    if (stores && !stores.includes(browser)) continue;
+    if (!best || isNewerVersion(version, best.version)) best = { version, body };
+  }
+  return best && { version: best.version, note: releaseNote(best.body) };
 }
 
 async function checkForUpdate() {
   try {
-    const res = await fetch(VERSIONS_URL, { cache: 'no-cache' });
-    const { version: latest, note } = resolveRelease(await res.json());
+    const res = await fetch(RELEASES_URL, {
+      cache: 'no-cache',
+      headers: { Accept: 'application/vnd.github+json' }
+    });
+    if (!res.ok) return;
+    const latest = latestReleaseFor(await res.json(), browserName());
     if (!latest) return;
 
     const current = chrome.runtime.getManifest().version;
-    if (isNewerVersion(latest, current)) {
-      await chrome.storage.local.set({ updateAvailable: true, latestVersion: latest });
-      if (note) await chrome.storage.local.set({ latestNote: note });
+    if (isNewerVersion(latest.version, current)) {
+      await chrome.storage.local.set({ updateAvailable: true, latestVersion: latest.version });
+      if (latest.note) await chrome.storage.local.set({ latestNote: latest.note });
       else await chrome.storage.local.remove('latestNote');
     } else {
       await chrome.storage.local.remove(['updateAvailable', 'latestVersion', 'latestNote']);

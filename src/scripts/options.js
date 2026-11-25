@@ -62,6 +62,8 @@ async function init() {
   const toggleIdle       = document.getElementById('toggle-idle');
   const idleField        = document.getElementById('idle-timeout-field');
   const idleTimeout      = document.getElementById('idle-timeout');
+  const idleTimeoutCustom = document.getElementById('idle-timeout-custom');
+  const idlePicker = initIdleTimeoutPicker(idleTimeout, idleTimeoutCustom, saveLockSettings);
   const lockSummary      = document.getElementById('lock-summary');
   const lockMsg          = document.getElementById('lock-msg');
   const lockStatus       = document.getElementById('lock-status');
@@ -327,7 +329,7 @@ async function init() {
     await chrome.storage.local.set({
       lockOnStartup: toggleStartup.checked,
       idleLockEnabled: toggleIdle.checked,
-      idleLockTimeout: parseInt(idleTimeout.value, 10)
+      idleLockTimeout: idlePicker.get()
     });
     chrome.runtime.sendMessage({ action: 'updateIdleSettings' });
     showMsg(lockMsg, 'Lock settings saved.', 'success');
@@ -340,14 +342,13 @@ async function init() {
     idleField.style.display = toggleIdle.checked ? 'block' : 'none';
     saveLockSettings();
   });
-  idleTimeout.addEventListener('change', saveLockSettings);
 
   async function loadLockSettings() {
     const data = await chrome.storage.local.get(['lockOnStartup', 'idleLockEnabled', 'idleLockTimeout']);
     toggleStartup.checked = data.lockOnStartup !== false;
     toggleIdle.checked = data.idleLockEnabled === true;
     idleField.style.display = toggleIdle.checked ? 'block' : 'none';
-    if (data.idleLockTimeout) idleTimeout.value = String(data.idleLockTimeout);
+    idlePicker.set(data.idleLockTimeout);
     await loadLockSummary();
   }
 
@@ -660,8 +661,7 @@ async function init() {
     if (data.lockOnStartup !== false) parts.push('Startup lock ON');
     else parts.push('Startup lock OFF');
     if (data.idleLockEnabled) {
-      const mins = Math.floor((data.idleLockTimeout || 300) / 60);
-      parts.push(`Idle lock: ${mins}m`);
+      parts.push(`Idle lock: ${formatIdleTimeout(data.idleLockTimeout)}`);
     }
     setStatus(lockStatus, parts.join(' · '), data.lockOnStartup !== false || data.idleLockEnabled ? 'green' : 'gray');
   }

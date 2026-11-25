@@ -13,6 +13,67 @@ async function redirectIfLocked() {
   return true;
 }
 
+// The select holds the presets plus "custom"; a minutes box beside it holds
+// the custom value. Returns get/set in seconds, the unit idleLockTimeout uses.
+function initIdleTimeoutPicker(select, customInput, onChange) {
+  const customWrap = customInput.closest('.idle-custom');
+  const isCustom = () => select.value === 'custom';
+  const sync = () => customWrap.classList.toggle('hidden', !isCustom());
+
+  function clampMinutes() {
+    const mins = Math.min(IDLE_CUSTOM_MAX_MINUTES, Math.max(1, parseInt(customInput.value, 10) || 5));
+    customInput.value = String(mins);
+    return mins;
+  }
+
+  select.addEventListener('change', () => {
+    sync();
+    if (isCustom()) customInput.focus();
+    onChange();
+  });
+  customInput.addEventListener('change', onChange);
+
+  return {
+    get() {
+      return isCustom() ? clampMinutes() * 60 : parseInt(select.value, 10);
+    },
+    set(seconds) {
+      const value = seconds || 300;
+      if (IDLE_TIMEOUT_PRESETS.includes(value)) {
+        select.value = String(value);
+      } else {
+        select.value = 'custom';
+      }
+      customInput.value = String(Math.max(1, Math.round(value / 60)));
+      sync();
+    }
+  };
+}
+
+// Scrolls a setting into view and flashes the row around it. A row that is
+// currently hidden (its toggle is off) falls back to the card holding it.
+function revealSetting(el) {
+  const row = el.closest('.toggle-row, .option-row, .choice, .field, .field-inline, .site-add') || el;
+  const target = row.offsetParent !== null ? row : (el.closest('.sub-card, .section') || row);
+  target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  target.classList.remove('search-flash');
+  void target.offsetWidth;
+  target.classList.add('search-flash');
+  setTimeout(() => target.classList.remove('search-flash'), 2000);
+  const focusable = el.matches('input, select, textarea, button') ? el : null;
+  if (focusable && target === row) focusable.focus({ preventScroll: true });
+}
+
+// Search results on Settings link here as page.html#find=<selector>.
+window.addEventListener('load', () => {
+  const match = location.hash.match(/^#find=(.+)$/);
+  if (!match) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  let el = null;
+  try { el = document.querySelector(decodeURIComponent(match[1])); } catch (_) {}
+  if (el) setTimeout(() => revealSetting(el), 150);
+});
+
 function setStatus(el, text, color) {
   el.querySelector('.dot').className = `dot ${color}`;
   el.querySelector('span:last-child').textContent = text;

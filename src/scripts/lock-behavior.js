@@ -14,6 +14,8 @@ async function initLockBehavior() {
   const toggleFullscreen = document.getElementById('toggle-fullscreen');
   const idleField        = document.getElementById('idle-timeout-field');
   const idleTimeout      = document.getElementById('idle-timeout');
+  const idleTimeoutCustom = document.getElementById('idle-timeout-custom');
+  const idlePicker = initIdleTimeoutPicker(idleTimeout, idleTimeoutCustom, saveLockSettings);
   const videoCard        = document.getElementById('video-card');
   const videoOffNote     = document.getElementById('video-off-note');
   const toggleIdleMedia  = document.getElementById('toggle-idle-media');
@@ -46,7 +48,7 @@ async function initLockBehavior() {
     await chrome.storage.local.set({
       lockOnStartup: toggleStartup.checked,
       idleLockEnabled: toggleIdle.checked,
-      idleLockTimeout: parseInt(idleTimeout.value, 10),
+      idleLockTimeout: idlePicker.get(),
       fullscreenLock: toggleFullscreen.checked,
       idleMediaSettings: getIdleMediaSettings({
         enabled: toggleIdleMedia.checked,
@@ -121,7 +123,7 @@ async function initLockBehavior() {
   }
 
   const saveAndUpdate = () => { updateFields(); saveLockSettings(); };
-  [toggleStartup, toggleFullscreen, idleTimeout, toggleIdleAudio, idleMediaMax]
+  [toggleStartup, toggleFullscreen, toggleIdleAudio, idleMediaMax]
     .forEach(el => el.addEventListener('change', saveLockSettings));
   [toggleIdle, toggleIdleMedia, idleMediaScope]
     .forEach(el => el.addEventListener('change', saveAndUpdate));
@@ -136,7 +138,7 @@ async function initLockBehavior() {
     toggleStartup.checked = data.lockOnStartup !== false;
     toggleIdle.checked = data.idleLockEnabled === true;
     toggleFullscreen.checked = data.fullscreenLock === true;
-    if (data.idleLockTimeout) idleTimeout.value = String(data.idleLockTimeout);
+    idlePicker.set(data.idleLockTimeout);
 
     const media = getIdleMediaSettings(data.idleMediaSettings);
     toggleIdleMedia.checked = media.enabled;

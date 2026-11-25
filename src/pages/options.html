@@ -19,6 +19,18 @@
         </div>
       </div>
 
+      <div class="settings-search" role="search">
+        <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="search" id="settings-search" placeholder="Search settings" autocomplete="off"
+               spellcheck="false" role="combobox" aria-label="Search settings" aria-expanded="false"
+               aria-controls="settings-search-results" aria-autocomplete="list">
+        <kbd class="search-kbd" aria-hidden="true">/</kbd>
+        <ul class="search-results hidden" id="settings-search-results" role="listbox" aria-label="Matching settings"></ul>
+      </div>
+
       <nav class="sidebar-nav">
         <div class="nav-group">
           <span class="nav-group-title">Setup</span>
@@ -164,6 +176,12 @@
       </button>
       <img src="../../icons/icon.svg" width="22" height="22" alt="">
       <span class="mobile-title">TouchLock Settings</span>
+      <button class="mobile-menu-btn mobile-search-btn" id="mobile-search-btn" aria-label="Search settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+      </button>
     </header>
     <div class="sidebar-overlay hidden" id="sidebar-overlay"></div>
 
@@ -430,13 +448,22 @@
           </div>
           <div class="field-inline" id="idle-timeout-field" style="display:none">
             <label for="idle-timeout">Lock after</label>
-            <select id="idle-timeout" class="sq-select">
-              <option value="60">1 minute</option>
-              <option value="300" selected>5 minutes</option>
-              <option value="900">15 minutes</option>
-              <option value="1800">30 minutes</option>
-              <option value="3600">1 hour</option>
-            </select>
+            <div class="idle-timeout-controls">
+              <select id="idle-timeout" class="sq-select">
+                <option value="60">1 minute</option>
+                <option value="300" selected>5 minutes</option>
+                <option value="900">15 minutes</option>
+                <option value="1800">30 minutes</option>
+                <option value="3600">1 hour</option>
+                <option value="custom">Custom…</option>
+              </select>
+              <span class="idle-custom hidden">
+                <input type="number" id="idle-timeout-custom" class="sq-answer idle-custom-input"
+                       min="1" max="240" step="1" inputmode="numeric"
+                       aria-label="Minutes of inactivity before locking">
+                <span>min</span>
+              </span>
+            </div>
           </div>
 
           <div class="card-more">
@@ -728,5 +755,6 @@
   <script src="../scripts/reauth.js"></script>
   <script src="../scripts/settings-common.js"></script>
   <script src="../scripts/options.js"></script>
+  <script src="../scripts/settings-search.js"></script>
 </body>
 </html>

@@ -207,8 +207,7 @@ async function initIdleCard() {
       stateEl.classList.add('paused');
       btn.textContent = 'Resume';
     } else {
-      const mins = Math.floor((idleLockTimeout || 300) / 60);
-      stateEl.textContent = `Locks after ${mins >= 60 ? '1 hour' : `${mins} min`} idle`;
+      stateEl.textContent = `Locks after ${formatIdleTimeout(idleLockTimeout)} idle`;
       stateEl.classList.remove('paused');
       btn.textContent = 'Pause 1 hour';
     }

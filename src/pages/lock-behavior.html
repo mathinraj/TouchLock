@@ -57,13 +57,22 @@
       </div>
       <div class="option-row" id="idle-timeout-field">
         <label for="idle-timeout">Lock after</label>
-        <select id="idle-timeout" class="sq-select">
-          <option value="60">1 minute</option>
-          <option value="300" selected>5 minutes</option>
-          <option value="900">15 minutes</option>
-          <option value="1800">30 minutes</option>
-          <option value="3600">1 hour</option>
-        </select>
+        <div class="idle-timeout-controls">
+          <select id="idle-timeout" class="sq-select">
+            <option value="60">1 minute</option>
+            <option value="300" selected>5 minutes</option>
+            <option value="900">15 minutes</option>
+            <option value="1800">30 minutes</option>
+            <option value="3600">1 hour</option>
+            <option value="custom">Custom…</option>
+          </select>
+          <span class="idle-custom hidden">
+            <input type="number" id="idle-timeout-custom" class="sq-answer idle-custom-input"
+                   min="1" max="240" step="1" inputmode="numeric"
+                   aria-label="Minutes of inactivity before locking">
+            <span>min</span>
+          </span>
+        </div>
       </div>
     </section>
 
