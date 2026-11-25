@@ -4,11 +4,12 @@
 
 Key facts:
 
-- Locks every tab and window on startup, after 1 minute to 1 hour of inactivity, from the toolbar, or with Alt+L (Ctrl+L on Mac). The shortcut is customizable.
+- Locks every tab and window on startup, after an idle time you choose (presets from 1 minute to 1 hour, or custom up to 4 hours), from the toolbar, or with Alt+L (Ctrl+L on Mac). The shortcut is customizable.
 - Idle lock waits while a video plays, on any site or only chosen sites, with an optional 1 to 4 hour safety limit.
 - While locked, websites and browser pages (history, downloads, bookmarks, settings) are held at the lock screen until the user unlocks.
 - Lock specific sites (PRO): a locked site asks for a fingerprint or PIN even while the browser is unlocked. It locks again when you leave it, after 5 to 60 minutes, or when the browser locks. Subdomains can be included.
 - Duress PIN (PRO, new in 1.6): a second PIN that unlocks as normal but first erases the history, cookies and site data of chosen sites, or all browsing data.
+- Settings has a search box that jumps to any option.
 - PIN recovery by answering 2 of 3 security questions. Changing sensitive settings requires the PIN or fingerprint.
 - The PIN and security answers are hashed with SHA-256 and a random salt. Biometrics use WebAuthn platform authenticators, so fingerprints never reach the extension.
 - Limitation: someone using an already unlocked browser can still remove the extension from the browser's extensions page.
