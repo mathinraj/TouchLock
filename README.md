@@ -6,7 +6,7 @@
 
 **Lock your browser — or just your bank and email sites — with Touch ID, Windows Hello, or a PIN.**
 
-![Version](https://img.shields.io/badge/version-1.7.0-6366f1)
+![Version](https://img.shields.io/badge/version-1.8.0-6366f1)
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-22c55e)
 ![Chrome](https://img.shields.io/badge/Chrome-110%2B-4285F4?logo=googlechrome&logoColor=white)
 ![Edge](https://img.shields.io/badge/Edge-110%2B-0078D7?logo=microsoftedge&logoColor=white)
@@ -31,7 +31,7 @@ Shared computers, open laptops, curious coworkers. TouchLock puts a real lock sc
 **Lock your browser**
 - Locks every tab and window behind a full-screen lock screen
 - Locks automatically on startup and, optionally, after 1 minute to 1 hour of inactivity, or any custom time up to 4 hours
-- Idle lock waits while you watch a video (on any site or only the sites you choose), with an optional safety limit; pause it for an hour from the toolbar popup
+- Idle lock waits while you watch a video (on any site, only the sites you choose, or every site except the ones you list), with an optional safety limit; pause it for an hour from the toolbar popup
 - Lock instantly from the toolbar or with <kbd>Alt</kbd>+<kbd>L</kbd> (customizable; <kbd>Ctrl</kbd>+<kbd>L</kbd> on Mac)
 - Optional fullscreen mode hides the address bar and tabs while locked
 - Nothing opens while locked: websites and browser pages are held at the lock screen until you unlock
@@ -39,8 +39,9 @@ Shared computers, open laptops, curious coworkers. TouchLock puts a real lock sc
 **Lock specific sites** <sup>PRO</sup>
 - Keep sites like your bank or email locked even after unlocking the browser
 - Add sites in **Settings → Manage locked sites**, or click **Lock this site** in the toolbar popup
-- Choose when a site locks again: when you leave it (default), after 5–60 minutes, or when the browser locks
+- Choose when a site locks again: when you leave it (default), every time you open or reload it, after 5–60 minutes, or when the browser locks
 - Optionally include subdomains — locking `google.com` also covers `mail.google.com`
+- Optionally lock the browser's own Extensions, Settings and Passwords pages, so nobody can turn TouchLock off there
 
 **Unlock your way**
 - Touch ID on macOS or Windows Hello on Windows, triggered automatically
@@ -114,6 +115,11 @@ To run TouchLock from source:
 <summary><strong>Version history</strong></summary>
 
 Full release notes: [touchlock.vercel.app/changelog.html](https://touchlock.vercel.app/changelog.html) · [GitHub Releases](https://github.com/mathinraj/TouchLock/releases)
+
+**v1.8.0**
+- Lock a site every time you open or reload it: unlocking opens it in one tab only (PRO)
+- Optionally lock the browser's Extensions, Settings and Passwords pages (PRO)
+- "Stay unlocked while watching videos" can skip the sites you list
 
 **v1.7.0**
 - Search box in Settings that jumps to any option, including those on the lock, site and duress pages

@@ -4,20 +4,33 @@
    declarativeNetRequest dynamic rules. Unlocking a
    site adds a higher-priority session "allow" rule;
    session rules and grants vanish on browser restart.
+   In "each visit" mode an unlock covers one tab only
+   (a tab-scoped allow rule), and a reload, reported
+   by the content script, locks that tab again.
    tabs.onUpdated catches navigations the rules can't
-   see (back/forward cache, view-source:).
+   see (back/forward cache, view-source:) and guards
+   browser pages, which never hit the network.
    ─────────────────────────────────────────────── */
 
 const SITE_LOCK_URL     = chrome.runtime.getURL('src/pages/site-lock.html');
 const EXTENSION_ORIGIN  = chrome.runtime.getURL('');
 const SITE_RELOCK_ALARM = 'site-relock:';
 const ALLOW_RULE_OFFSET = 100000;
+const TAB_ALLOW_RULE_OFFSET = 200000;
 const BROWSER_LOCK_RULE_ID = 1000000;
 const LOCK_PAGE_URL = chrome.runtime.getURL('src/pages/lock.html');
 const GRANT_GRACE_MS    = 5000;
+// Browser pages can't report reloads, so a page that starts loading again counts as one.
+// Loads this soon after unlocking are the tab arriving at the page, not a reload.
+const RELOAD_GRACE_MS   = 2000;
+// Firefox won't let extensions reopen its about: pages, so after unlocking one
+// the user has this long to open it again from the menu.
+const BROWSER_PAGES_PASS_MS = 60000;
 
 const dnr = chrome.declarativeNetRequest || null;
 let memoryGrants = {};
+let memoryTabGrants = {};
+let memoryBrowserPagesPass = 0;
 
 // ── Grants (which sites are unlocked right now) ──
 
@@ -37,26 +50,114 @@ async function writeGrants(grants) {
   }
 }
 
+// Tab grants ("each visit" mode): tabId → { siteId, at }.
+async function readTabGrants() {
+  if (chrome.storage.session) {
+    const { siteTabGrants } = await chrome.storage.session.get('siteTabGrants');
+    return siteTabGrants || {};
+  }
+  return { ...memoryTabGrants };
+}
+
+async function writeTabGrants(tabGrants) {
+  if (chrome.storage.session) {
+    await chrome.storage.session.set({ siteTabGrants: tabGrants });
+  } else {
+    memoryTabGrants = tabGrants;
+  }
+}
+
+// Tab grants change from several listeners at once, so changes run one at a time.
+// mutate edits the map in place and returns true if it changed anything.
+let tabGrantChain = Promise.resolve();
+
+function updateTabGrants(mutate) {
+  const run = tabGrantChain.then(async () => {
+    const tabGrants = await readTabGrants();
+    const changed = mutate(tabGrants) === true;
+    if (changed) await writeTabGrants(tabGrants);
+    return changed;
+  });
+  tabGrantChain = run.catch(() => false);
+  return run;
+}
+
+function dropTabGrant(tabId) {
+  return updateTabGrants((tabGrants) => {
+    if (!(tabId in tabGrants)) return false;
+    delete tabGrants[tabId];
+    return true;
+  });
+}
+
+async function readBrowserPagesPass() {
+  if (chrome.storage.session) {
+    const { browserPagesPassUntil } = await chrome.storage.session.get('browserPagesPassUntil');
+    return browserPagesPassUntil || 0;
+  }
+  return memoryBrowserPagesPass;
+}
+
+async function writeBrowserPagesPass(until) {
+  if (chrome.storage.session) {
+    await chrome.storage.session.set({ browserPagesPassUntil: until });
+  } else {
+    memoryBrowserPagesPass = until;
+  }
+}
+
 function isGrantActive(grant, now = Date.now()) {
   return !!grant && (!grant.expiresAt || grant.expiresAt > now);
 }
 
 async function getSiteLockContext() {
-  const { lockedSites, siteLockSettings, setupComplete } =
-    await chrome.storage.local.get(['lockedSites', 'siteLockSettings', 'setupComplete']);
+  const { lockedSites, siteLockSettings, setupComplete, isLocked } =
+    await chrome.storage.local.get(['lockedSites', 'siteLockSettings', 'setupComplete', 'isLocked']);
   return {
     enabled: setupComplete === true,
+    browserLocked: isLocked === true,
     sites: Array.isArray(lockedSites) ? lockedSites : [],
     settings: getSiteLockSettings(siteLockSettings),
-    grants: await readGrants()
+    grants: await readGrants(),
+    tabGrants: await readTabGrants(),
+    browserPagesPassUntil: await readBrowserPagesPass()
   };
 }
 
-function lockedSiteFor(ctx, url) {
-  if (!ctx.enabled) return null;
-  const site = findLockedSite(ctx.sites, url, ctx.settings.includeSubdomains);
-  if (!site || isGrantActive(ctx.grants[site.id])) return null;
-  return site;
+function isEachVisit(ctx) {
+  return ctx.settings.relockMode === 'each-visit';
+}
+
+// IDs of everything that can be locked: each site, plus browser pages when turned on.
+function lockEntryIds(ctx) {
+  const ids = ctx.sites.map(s => s.id);
+  if (ctx.settings.browserPages) ids.push(BROWSER_PAGES_ID);
+  return ids;
+}
+
+function lockEntryFor(ctx, url) {
+  return ctx.enabled ? findLockEntry(ctx.sites, url, ctx.settings) : null;
+}
+
+function isUnlockedIn(ctx, entryId, tabId, now = Date.now()) {
+  if (entryId === BROWSER_PAGES_ID && ctx.browserPagesPassUntil > now) return true;
+  if (isEachVisit(ctx)) {
+    const grant = tabId != null ? ctx.tabGrants[tabId] : null;
+    return !!grant && grant.siteId === entryId;
+  }
+  return isGrantActive(ctx.grants[entryId], now);
+}
+
+function lockedSiteFor(ctx, url, tabId) {
+  const entry = lockEntryFor(ctx, url);
+  return entry && !isUnlockedIn(ctx, entry.id, tabId) ? entry : null;
+}
+
+// Matches one specific entry, even where a more specific locked site also covers the URL.
+function entryCoversUrl(ctx, entryId, url) {
+  if (entryId === BROWSER_PAGES_ID) return ctx.settings.browserPages && isProtectedBrowserPage(url);
+  const site = ctx.sites.find(s => s.id === entryId);
+  return !!site && !!findLockedSite([site], url, ctx.settings.includeSubdomains);
 }
 
 function stripViewSource(url) {
@@ -66,7 +167,7 @@ function stripViewSource(url) {
 function waitingReturnUrl(tabUrl) {
   if (!tabUrl || !tabUrl.startsWith(SITE_LOCK_URL)) return null;
   const i = tabUrl.indexOf('#');
-  return i === -1 ? null : toHttpUrl(decodeHashUrl(tabUrl.slice(i + 1)));
+  return i === -1 ? null : toLockableUrl(decodeHashUrl(tabUrl.slice(i + 1)));
 }
 
 function isFromExtensionPage(sender) {
@@ -78,6 +179,10 @@ function isFromSiteLockPage(sender) {
   return isFromExtensionPage(sender) && sender.url.startsWith(SITE_LOCK_URL);
 }
 
+function isFromTopFrameContentScript(sender) {
+  return !!sender && sender.id === chrome.runtime.id && !!sender.tab && sender.frameId === 0;
+}
+
 // ── declarativeNetRequest rules ─────────────────
 
 function siteRuleCondition(site, includeSubdomains) {
@@ -86,6 +191,12 @@ function siteRuleCondition(site, includeSubdomains) {
     isUrlFilterCaseSensitive: false,
     resourceTypes: ['main_frame']
   };
+}
+
+function allowRule(id, site, includeSubdomains, tabId) {
+  const condition = siteRuleCondition(site, includeSubdomains);
+  if (tabId !== undefined) condition.tabIds = [tabId];
+  return { id, priority: 2, action: { type: 'allow' }, condition };
 }
 
 let ruleSync = Promise.resolve();
@@ -111,14 +222,13 @@ async function applySiteRules() {
     condition: siteRuleCondition(site, sub)
   }));
 
-  const sessionRules = sites
+  const sessionRules = isEachVisit(ctx) ? [] : sites
     .filter(site => isGrantActive(ctx.grants[site.id], now))
-    .map(site => ({
-      id: ALLOW_RULE_OFFSET + site.ruleId,
-      priority: 2,
-      action: { type: 'allow' },
-      condition: siteRuleCondition(site, sub)
-    }));
+    .map(site => allowRule(ALLOW_RULE_OFFSET + site.ruleId, site, sub));
+
+  const tabSites = !isEachVisit(ctx) ? [] : Object.entries(ctx.tabGrants)
+    .map(([tabId, grant]) => [Number(tabId), sites.find(s => s.id === grant.siteId)])
+    .filter(([, site]) => site);
 
   const [oldDynamic, oldSession] = await Promise.all([
     dnr.getDynamicRules(),
@@ -129,6 +239,21 @@ async function applySiteRules() {
     removeRuleIds: oldSession.map(r => r.id).filter(id => id !== BROWSER_LOCK_RULE_ID),
     addRules: sessionRules
   });
+
+  if (tabSites.length) {
+    try {
+      await dnr.updateSessionRules({
+        addRules: tabSites.map(([tabId, site], i) => allowRule(TAB_ALLOW_RULE_OFFSET + i, site, sub, tabId))
+      });
+    } catch (_) {
+      // Without tab-scoped rules, unlock the whole site rather than trap the tab on the lock page.
+      const unique = [...new Map(tabSites.map(([, site]) => [site.id, site])).values()];
+      await dnr.updateSessionRules({
+        addRules: unique.map(site => allowRule(ALLOW_RULE_OFFSET + site.ruleId, site, sub))
+      });
+    }
+  }
+
   await dnr.updateDynamicRules({
     removeRuleIds: oldDynamic.map(r => r.id),
     addRules: dynamicRules
@@ -158,7 +283,9 @@ function setBrowserLockRule(locked) {
 
 async function enforceSiteLockOnTab(tabId, url, ctx) {
   const target = stripViewSource(url);
-  if (!lockedSiteFor(ctx, target)) return;
+  // While the browser is locked, the background holds browser pages itself.
+  if (ctx.browserLocked && !toHttpUrl(target)) return;
+  if (!lockedSiteFor(ctx, target, tabId)) return;
   try {
     await chrome.tabs.update(tabId, { url: `${SITE_LOCK_URL}#${target}` });
   } catch (_) {}
@@ -166,7 +293,7 @@ async function enforceSiteLockOnTab(tabId, url, ctx) {
 
 async function relockOpenTabs() {
   const ctx = await getSiteLockContext();
-  if (!ctx.enabled || !ctx.sites.length) return;
+  if (!ctx.enabled || !lockEntryIds(ctx).length) return;
   const tabs = await chrome.tabs.query({});
   for (const tab of tabs) {
     if (tab.url) await enforceSiteLockOnTab(tab.id, tab.url, ctx);
@@ -179,20 +306,39 @@ async function releaseUnlockedWaitingTabs(exceptTabId) {
   for (const tab of tabs) {
     if (tab.id === exceptTabId) continue;
     const returnUrl = waitingReturnUrl(tab.url);
-    if (!returnUrl || lockedSiteFor(ctx, returnUrl)) continue;
+    if (!returnUrl || lockedSiteFor(ctx, returnUrl, tab.id)) continue;
     try { await chrome.tabs.update(tab.id, { url: returnUrl }); } catch (_) {}
   }
+}
+
+// "Each visit": leaving the unlocked site (or opening another locked one) ends the tab's unlock.
+async function dropTabGrantIfLeft(ctx, tabId, url) {
+  const grant = ctx.tabGrants[tabId];
+  if (!grant) return false;
+  const target = waitingReturnUrl(url) || stripViewSource(url);
+  if (entryCoversUrl(ctx, grant.siteId, target)) return false;
+  const changed = await dropTabGrant(tabId);
+  if (changed) await syncSiteRules();
+  return changed;
+}
+
+async function relockTab(tabId, url) {
+  if (await dropTabGrant(tabId)) await syncSiteRules();
+  try {
+    await chrome.tabs.update(tabId, { url: `${SITE_LOCK_URL}#${url}` });
+  } catch (_) {}
 }
 
 // ── Unlock / re-lock ────────────────────────────
 
 async function grantSites(siteIds) {
   const ctx = await getSiteLockContext();
+  const ids = lockEntryIds(ctx);
   const now = Date.now();
   const grants = { ...ctx.grants };
 
   for (const id of siteIds) {
-    if (!ctx.sites.some(s => s.id === id)) continue;
+    if (!ids.includes(id)) continue;
     const expiresAt = ctx.settings.relockMode === 'timer'
       ? now + ctx.settings.relockMinutes * 60 * 1000
       : null;
@@ -205,6 +351,16 @@ async function grantSites(siteIds) {
   schedulePrune(GRANT_GRACE_MS + 500);
 }
 
+async function grantTabs(entries) {
+  if (!entries.length) return;
+  const now = Date.now();
+  await updateTabGrants((tabGrants) => {
+    for (const [tabId, siteId] of entries) tabGrants[tabId] = { siteId, at: now };
+    return true;
+  });
+  await syncSiteRules();
+}
+
 // Pass null to re-lock every site.
 async function revokeSites(siteIds, { relockTabs }) {
   const grants = await readGrants();
@@ -214,13 +370,29 @@ async function revokeSites(siteIds, { relockTabs }) {
     chrome.alarms.clear(SITE_RELOCK_ALARM + id);
   }
   await writeGrants(grants);
+  await updateTabGrants((tabGrants) => {
+    let changed = false;
+    for (const [tabId, grant] of Object.entries(tabGrants)) {
+      if (siteIds && !siteIds.includes(grant.siteId)) continue;
+      delete tabGrants[tabId];
+      changed = true;
+    }
+    return changed;
+  });
+  if (!siteIds || siteIds.includes(BROWSER_PAGES_ID)) await writeBrowserPagesPass(0);
   await syncSiteRules();
   if (relockTabs) await relockOpenTabs();
 }
 
-async function unlockSite(siteId, exceptTabId) {
+async function unlockSite(siteId, tabId) {
+  const ctx = await getSiteLockContext();
+  if (isEachVisit(ctx)) {
+    // Only this tab opens; other tabs on the site keep asking.
+    if (tabId != null && lockEntryIds(ctx).includes(siteId)) await grantTabs([[tabId, siteId]]);
+    return;
+  }
   await grantSites([siteId]);
-  await releaseUnlockedWaitingTabs(exceptTabId);
+  await releaseUnlockedWaitingTabs(tabId);
 }
 
 async function onBrowserLocking() {
@@ -229,8 +401,18 @@ async function onBrowserLocking() {
 
 async function onBrowserUnlocked() {
   const ctx = await getSiteLockContext();
-  if (!ctx.enabled || ctx.settings.separateUnlock || !ctx.sites.length) return;
-  await grantSites(ctx.sites.map(s => s.id));
+  const ids = lockEntryIds(ctx);
+  if (!ctx.enabled || ctx.settings.separateUnlock || !ids.length) return;
+  if (isEachVisit(ctx)) {
+    // Opens the tabs that were waiting; later visits ask again.
+    const tabs = await chrome.tabs.query({});
+    await grantTabs(tabs
+      .map(tab => [tab.id, lockEntryFor(ctx, waitingReturnUrl(tab.url))])
+      .filter(([, entry]) => entry)
+      .map(([tabId, entry]) => [tabId, entry.id]));
+  } else {
+    await grantSites(ids);
+  }
   await releaseUnlockedWaitingTabs();
 }
 
@@ -256,22 +438,35 @@ async function pruneLeftSites() {
     .filter(Boolean)
     .map(stripViewSource);
 
-  const left = ids.filter(id => {
-    const site = ctx.sites.find(s => s.id === id);
-    return !site || !urls.some(u => findLockedSite([site], u, ctx.settings.includeSubdomains));
-  });
-
+  const left = ids.filter(id => !urls.some(u => entryCoversUrl(ctx, id, u)));
   if (left.length) await revokeSites(left, { relockTabs: false });
 }
 
-// Keeps grants consistent with the current settings and site list.
+// Keeps grants consistent with the current settings and site list. Switching
+// into or out of "each visit" carries unlocks over instead of locking open tabs.
 async function normalizeGrants(ctx) {
   const now = Date.now();
+  const ids = ctx.enabled ? lockEntryIds(ctx) : [];
   const grants = {};
+  const tabGrants = {};
 
-  if (ctx.enabled) {
-    for (const [id, grant] of Object.entries(ctx.grants)) {
-      if (!ctx.sites.some(s => s.id === id)) continue;
+  if (isEachVisit(ctx)) {
+    for (const tab of await chrome.tabs.query({})) {
+      const kept = ctx.tabGrants[tab.id];
+      const entry = lockEntryFor(ctx, stripViewSource(tab.url || ''));
+      if (kept && ids.includes(kept.siteId)) {
+        tabGrants[tab.id] = kept;
+      } else if (entry && isGrantActive(ctx.grants[entry.id], now)) {
+        tabGrants[tab.id] = { siteId: entry.id, at: now };
+      }
+    }
+  } else {
+    const source = { ...ctx.grants };
+    for (const grant of Object.values(ctx.tabGrants)) {
+      if (!source[grant.siteId]) source[grant.siteId] = { at: grant.at };
+    }
+    for (const [id, grant] of Object.entries(source)) {
+      if (!ids.includes(id)) continue;
       if (ctx.settings.relockMode === 'timer') {
         const expiresAt = grant.at + ctx.settings.relockMinutes * 60 * 1000;
         if (expiresAt <= now) continue;
@@ -287,6 +482,12 @@ async function normalizeGrants(ctx) {
     if (!grants[id] || !grants[id].expiresAt) chrome.alarms.clear(SITE_RELOCK_ALARM + id);
   }
   await writeGrants(grants);
+  await updateTabGrants((current) => {
+    for (const tabId of Object.keys(current)) delete current[tabId];
+    Object.assign(current, tabGrants);
+    return true;
+  });
+  if (!ctx.settings.browserPages) await writeBrowserPagesPass(0);
 }
 
 async function reconcileSiteLocks() {
@@ -322,20 +523,49 @@ async function handleSiteLockMessage(msg, sender, checkPin, checkUnlockPin) {
       await unlockSite(msg.siteId, sender.tab && sender.tab.id);
       return { success: true };
 
+    // The site lock page couldn't reopen a browser page it just unlocked (Firefox).
+    case 'allowBrowserPagesBriefly': {
+      if (!isFromSiteLockPage(sender) || !sender.tab) return { success: false };
+      const ctx = await getSiteLockContext();
+      if (!ctx.settings.browserPages || !isUnlockedIn(ctx, BROWSER_PAGES_ID, sender.tab.id)) {
+        return { success: false };
+      }
+      await writeBrowserPagesPass(Date.now() + BROWSER_PAGES_PASS_MS);
+      return { success: true };
+    }
+
     case 'relockSite':
       if (!isFromExtensionPage(sender)) return { success: false, error: 'Not allowed.' };
       await revokeSites([msg.siteId], { relockTabs: true });
       return { success: true };
 
+    // With a tabId, only unlocks that apply to that tab are returned.
     case 'getSiteGrants': {
       if (!isFromExtensionPage(sender)) return { grants: {} };
-      const grants = await readGrants();
+      const ctx = await getSiteLockContext();
       const now = Date.now();
       const active = {};
-      for (const [id, g] of Object.entries(grants)) {
-        if (isGrantActive(g, now)) active[id] = g;
+      if (isEachVisit(ctx)) {
+        for (const [tabId, grant] of Object.entries(ctx.tabGrants)) {
+          if (msg.tabId == null || Number(tabId) === msg.tabId) active[grant.siteId] = grant;
+        }
+      } else {
+        for (const [id, grant] of Object.entries(ctx.grants)) {
+          if (isGrantActive(grant, now)) active[id] = grant;
+        }
       }
+      if (ctx.browserPagesPassUntil > now) active[BROWSER_PAGES_ID] = { at: now };
       return { grants: active };
+    }
+
+    // Sent by the content script when a page was reloaded.
+    case 'siteReloaded': {
+      if (!isFromTopFrameContentScript(sender)) return { locked: false };
+      const ctx = await getSiteLockContext();
+      const url = toHttpUrl(sender.url);
+      if (!isEachVisit(ctx) || ctx.browserLocked || !url || !lockEntryFor(ctx, url)) return { locked: false };
+      await relockTab(sender.tab.id, url);
+      return { locked: true };
     }
 
     default:
@@ -357,10 +587,23 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   revokeSites([alarm.name.slice(SITE_RELOCK_ALARM.length)], { relockTabs: true });
 });
 
-chrome.tabs.onUpdated.addListener(async (tabId, changeInfo) => {
-  if (!changeInfo.url) return;
-  await enforceSiteLockOnTab(tabId, changeInfo.url, await getSiteLockContext());
-  schedulePrune();
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+  if (changeInfo.url) {
+    let ctx = await getSiteLockContext();
+    if (await dropTabGrantIfLeft(ctx, tabId, changeInfo.url)) ctx = await getSiteLockContext();
+    await enforceSiteLockOnTab(tabId, changeInfo.url, ctx);
+    schedulePrune();
+    return;
+  }
+
+  if (changeInfo.status !== 'loading' || !isProtectedBrowserPage(tab.url)) return;
+  const ctx = await getSiteLockContext();
+  const grant = ctx.tabGrants[tabId];
+  if (!isEachVisit(ctx) || ctx.browserLocked || !grant || Date.now() - grant.at < RELOAD_GRACE_MS) return;
+  if (lockEntryFor(ctx, tab.url)) await relockTab(tabId, tab.url);
 });
 
-chrome.tabs.onRemoved.addListener(() => schedulePrune());
+chrome.tabs.onRemoved.addListener(async (tabId) => {
+  if (await dropTabGrant(tabId)) syncSiteRules();
+  schedulePrune();
+});

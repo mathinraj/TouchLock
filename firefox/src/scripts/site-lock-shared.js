@@ -5,18 +5,21 @@
    ─────────────────────────────────────────────── */
 
 const SITE_LOCK_DEFAULTS = {
-  relockMode: 'tabs-closed',     // 'tabs-closed' | 'timer' | 'browser-lock'
+  // 'each-visit' unlocks a site in one tab only, until it reloads or the tab leaves it.
+  relockMode: 'tabs-closed',     // 'tabs-closed' | 'each-visit' | 'timer' | 'browser-lock'
   relockMinutes: 15,
   includeSubdomains: true,
-  separateUnlock: true
+  separateUnlock: true,
+  browserPages: false
 };
 
+const SITE_RELOCK_MODES = ['tabs-closed', 'each-visit', 'timer', 'browser-lock'];
 const SITE_RELOCK_MINUTES = [5, 15, 30, 60];
 const MAX_LOCKED_SITES = 100;
 
 function getSiteLockSettings(raw) {
   const s = Object.assign({}, SITE_LOCK_DEFAULTS, raw || {});
-  if (!['tabs-closed', 'timer', 'browser-lock'].includes(s.relockMode)) {
+  if (!SITE_RELOCK_MODES.includes(s.relockMode)) {
     s.relockMode = SITE_LOCK_DEFAULTS.relockMode;
   }
   if (!SITE_RELOCK_MINUTES.includes(s.relockMinutes)) {
@@ -24,6 +27,7 @@ function getSiteLockSettings(raw) {
   }
   s.includeSubdomains = s.includeSubdomains !== false;
   s.separateUnlock = s.separateUnlock !== false;
+  s.browserPages = s.browserPages === true;
   return s;
 }
 
@@ -40,7 +44,7 @@ function toHttpUrl(raw) {
 // The site lock page carries the blocked URL in its fragment, which a browser
 // may hand back percent-encoded.
 function decodeHashUrl(raw) {
-  if (typeof raw === 'string' && /^https?%3A/i.test(raw)) {
+  if (typeof raw === 'string' && /^[a-z][a-z0-9+.-]*%3A/i.test(raw)) {
     try { return decodeURIComponent(raw); } catch (_) {}
   }
   return raw;
@@ -85,6 +89,38 @@ function findLockedSite(sites, url, includeSubdomains) {
   return best;
 }
 
+// ── Browser pages ────────────────────────────────
+// Pages where someone could remove TouchLock or change security settings.
+// They don't load over the network, so the background guards them by watching tabs.
+
+const BROWSER_PAGES_ID = 'browser-pages';
+const BROWSER_PAGES_LABEL = 'Browser settings and extensions';
+const CHROMIUM_PAGE_SCHEMES = ['chrome:', 'edge:', 'brave:', 'opera:', 'vivaldi:'];
+const CHROMIUM_PAGES = ['extensions', 'settings', 'password-manager', 'wallet'];
+const FIREFOX_PAGES = ['addons', 'preferences', 'settings', 'logins', 'debugging', 'config'];
+
+function isProtectedBrowserPage(raw) {
+  if (typeof raw !== 'string' || !raw) return false;
+  let url;
+  try { url = new URL(raw); } catch (_) { return false; }
+  if (url.protocol === 'about:') return FIREFOX_PAGES.includes(url.pathname.toLowerCase());
+  return CHROMIUM_PAGE_SCHEMES.includes(url.protocol) &&
+         CHROMIUM_PAGES.includes(url.hostname.toLowerCase());
+}
+
+// An address a locked tab may return to: a web page or a protected browser page.
+function toLockableUrl(raw) {
+  return toHttpUrl(raw) || (isProtectedBrowserPage(raw) ? raw : null);
+}
+
+// The lock covering the URL: a locked site, the browser pages entry, or null.
+function findLockEntry(sites, url, settings) {
+  if (settings.browserPages && isProtectedBrowserPage(url)) {
+    return { id: BROWSER_PAGES_ID, host: BROWSER_PAGES_LABEL };
+  }
+  return findLockedSite(sites, url, settings.includeSubdomains);
+}
+
 function buildSiteRegex(host, includeSubdomains) {
   const escaped = host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const hostPart = includeSubdomains ? `([^/?#@]*\\.)?${escaped}` : `(www\\.)?${escaped}`;
@@ -113,8 +149,9 @@ function formatIdleTimeout(seconds) {
 
 const IDLE_MEDIA_DEFAULTS = {
   enabled: true,
-  scope: 'all',          // 'all' | 'sites'
+  scope: 'all',          // 'all' | 'sites' | 'except'
   sites: [],             // hosts that count when scope is 'sites'
+  excludedSites: [],     // hosts that never count when scope is 'except'
   includeAudio: false,
   maxMinutes: 240        // 0 = keep waiting while media plays
 };
@@ -124,16 +161,31 @@ const IDLE_MEDIA_MAX_MINUTES = [0, 60, 120, 240];
 function getIdleMediaSettings(raw) {
   const s = Object.assign({}, IDLE_MEDIA_DEFAULTS, raw || {});
   s.enabled = s.enabled !== false;
-  if (!['all', 'sites'].includes(s.scope)) s.scope = IDLE_MEDIA_DEFAULTS.scope;
+  if (!['all', 'sites', 'except'].includes(s.scope)) s.scope = IDLE_MEDIA_DEFAULTS.scope;
   s.sites = Array.isArray(s.sites) ? s.sites.filter(h => typeof h === 'string') : [];
+  s.excludedSites = Array.isArray(s.excludedSites) ? s.excludedSites.filter(h => typeof h === 'string') : [];
   s.includeAudio = s.includeAudio === true;
   if (!IDLE_MEDIA_MAX_MINUTES.includes(s.maxMinutes)) s.maxMinutes = IDLE_MEDIA_DEFAULTS.maxMinutes;
   return s;
 }
 
 function idleMediaCoversHost(settings, hostname) {
-  return settings.scope === 'all' ||
-    settings.sites.some(host => siteMatchesHost(host, hostname, true));
+  if (settings.scope === 'sites') {
+    return settings.sites.some(host => siteMatchesHost(host, hostname, true));
+  }
+  if (settings.scope === 'except') {
+    return !settings.excludedSites.some(host => siteMatchesHost(host, hostname, true));
+  }
+  return true;
+}
+
+// A chosen site's videos count even when embedded on other pages; an excluded
+// site's videos never count, and neither does anything playing on its pages.
+function idleMediaCoversVideo(settings, pageHost, videoHost) {
+  if (settings.scope === 'except') {
+    return idleMediaCoversHost(settings, pageHost) && idleMediaCoversHost(settings, videoHost);
+  }
+  return idleMediaCoversHost(settings, pageHost) || idleMediaCoversHost(settings, videoHost);
 }
 
 // ── Duress PIN ───────────────────────────────────

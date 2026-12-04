@@ -10,6 +10,31 @@
 
   let currentPinLength = 6;
 
+  // ── "Every time I open or reload it": a reloaded locked site asks again ─
+  // site-lock-shared.js loads before this script from the manifest, but not when
+  // the background injects this script into tabs opened before install.
+
+  if (window === window.top && typeof findLockedSite === 'function') relockIfReloaded();
+
+  function relockIfReloaded() {
+    const nav = performance.getEntriesByType('navigation')[0];
+    if (!nav || nav.type !== 'reload') return;
+    try {
+      chrome.storage.local.get(['lockedSites', 'siteLockSettings', 'setupComplete'], (data) => {
+        if (chrome.runtime.lastError || data.setupComplete !== true) return;
+        const settings = getSiteLockSettings(data.siteLockSettings);
+        if (settings.relockMode !== 'each-visit' ||
+            !findLockedSite(data.lockedSites || [], location.href, settings.includeSubdomains)) return;
+        // Keep the page hidden until the background sends the tab to the lock page.
+        const root = document.documentElement;
+        root.style.setProperty('visibility', 'hidden', 'important');
+        chrome.runtime.sendMessage({ action: 'siteReloaded' }, (res) => {
+          if (chrome.runtime.lastError || !res || !res.locked) root.style.removeProperty('visibility');
+        });
+      });
+    } catch (_) { /* extension context invalidated */ }
+  }
+
   // ── Check state on load ──────────────────────
 
   try {

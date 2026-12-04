@@ -20,6 +20,8 @@ async function initLockedSites() {
   const relockSelect  = document.getElementById('site-relock');
   const toggleSub     = document.getElementById('toggle-site-subdomains');
   const toggleSep     = document.getElementById('toggle-site-separate');
+  const toggleBrowser = document.getElementById('toggle-browser-pages');
+  const eachVisitHint = document.getElementById('relock-each-visit-hint');
 
   if (!input) return;
 
@@ -38,6 +40,7 @@ async function initLockedSites() {
   relockSelect.addEventListener('change', () => saveSettings(decodeRelock(relockSelect.value)));
   toggleSub.addEventListener('change', () => saveSettings({ includeSubdomains: toggleSub.checked }));
   toggleSep.addEventListener('change', () => saveSettings({ separateUnlock: toggleSep.checked }));
+  toggleBrowser.addEventListener('change', () => saveSettings({ browserPages: toggleBrowser.checked }));
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
@@ -75,8 +78,11 @@ async function initLockedSites() {
     empty.classList.toggle('hidden', sites.length > 0);
 
     relockSelect.value = encodeRelock(settings);
+    eachVisitHint.classList.toggle('hidden', settings.relockMode !== 'each-visit');
     toggleSub.checked = settings.includeSubdomains;
     toggleSep.checked = settings.separateUnlock;
+    toggleBrowser.checked = settings.browserPages;
+    toggleBrowser.disabled = !enabled;
 
     if (!sites.length) {
       setStatus(statusEl, 'No sites', 'gray');
@@ -180,7 +186,9 @@ async function initLockedSites() {
     const { siteLockSettings } = await chrome.storage.local.get('siteLockSettings');
     const next = getSiteLockSettings(Object.assign({}, siteLockSettings, patch));
     await chrome.storage.local.set({ siteLockSettings: next });
-    showMsg(msg, 'Locked-site settings saved.', 'success');
+    showMsg(msg, 'browserPages' in patch
+      ? (patch.browserPages ? 'Browser settings and extensions are now locked.' : 'Browser settings and extensions are no longer locked.')
+      : 'Locked-site settings saved.', 'success');
   }
 }
 

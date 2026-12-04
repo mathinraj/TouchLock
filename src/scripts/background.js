@@ -400,8 +400,7 @@ async function isMediaPlaying(settings) {
     } catch (_) {
       continue;
     }
-    const covered = results.some(r => r.result &&
-      (idleMediaCoversHost(settings, tabHost) || idleMediaCoversHost(settings, r.result)));
+    const covered = results.some(r => r.result && idleMediaCoversVideo(settings, tabHost, r.result));
     if (covered) return true;
   }
   return false;

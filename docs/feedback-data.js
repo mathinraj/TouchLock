@@ -14,6 +14,39 @@
 const FEEDBACK_ITEMS = [
   {
     type: 'feature',
+    title: 'Lock a site again every time the page reloads',
+    feedback: 'Lock a specific site every time you reload the page.',
+    source: 'User request',
+    reportedOn: '2026-12-04',
+    status: 'rolling-out',
+    resolution: 'Added "Every time I open or reload it" to Lock Specific Sites → Lock an unlocked site again. Unlocking opens the site in that tab only; reloading it, opening it in another tab, or coming back to it asks again, while links inside the site stay open.',
+    version: '1.8.0',
+    resolvedOn: '2026-12-04'
+  },
+  {
+    type: 'feature',
+    title: 'Lock browser pages like chrome://extensions',
+    feedback: 'Allow locking specific sites to recognise Chrome pages like chrome://extensions/, so no intruder can just delete the extension or play with your Chrome settings if they get to your laptop while it\'s unlocked.',
+    source: 'User request',
+    reportedOn: '2026-12-04',
+    status: 'rolling-out',
+    resolution: 'Added "Lock browser settings and extensions" in Lock Specific Sites (off by default). The Extensions (Add-ons), Settings and Passwords pages then ask for your PIN or fingerprint. Removing an extension from its toolbar menu can\'t be blocked by any extension, so the setting says so.',
+    version: '1.8.0',
+    resolvedOn: '2026-12-04'
+  },
+  {
+    type: 'feature',
+    title: 'Exclude sites from "Stay unlocked while watching videos"',
+    feedback: 'Instead of only having the option of websites I choose, add an option for websites to exclude, so the setting can ignore one specific website.',
+    source: 'User request',
+    reportedOn: '2026-12-04',
+    status: 'rolling-out',
+    resolution: 'The Websites option now has "Any website except these", with its own list. Videos from an excluded site never keep the browser unlocked, even when embedded on another page.',
+    version: '1.8.0',
+    resolvedOn: '2026-12-04'
+  },
+  {
+    type: 'feature',
     title: 'Duress PIN that erases site history and cookies',
     feedback: 'A second password that when entered wipes all the history of one site and all that sites cookies or another choice could be that every site and the cookies from the account with the extension are wiped.',
     source: 'Store review',

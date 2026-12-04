@@ -22,11 +22,7 @@ async function initLockBehavior() {
   const idleMediaFields  = document.getElementById('idle-media-fields');
   const idleMediaScope   = document.getElementById('idle-media-scope');
   const idleMediaSites   = document.getElementById('idle-media-sites');
-  const idleSiteInput    = document.getElementById('idle-site-input');
-  const btnAddIdleSite   = document.getElementById('btn-add-idle-site');
-  const idleSitesMsg     = document.getElementById('idle-sites-msg');
-  const idleSiteList     = document.getElementById('idle-site-list');
-  const idleSiteEmpty    = document.getElementById('idle-site-empty');
+  const idleMediaExcluded = document.getElementById('idle-media-excluded');
   const toggleIdleAudio  = document.getElementById('toggle-idle-audio');
   const idleMediaMax     = document.getElementById('idle-media-max');
   const lockMsg          = document.getElementById('lock-msg');
@@ -37,7 +33,14 @@ async function initLockBehavior() {
   const btnCancelShortcut = document.getElementById('btn-cancel-shortcut');
   const openBrowserShortcuts = document.getElementById('open-browser-shortcuts');
 
-  let idleMediaSiteHosts = [];
+  const chosenSites = initIdleSiteList({
+    prefix: 'idle-site', addButton: 'btn-add-idle-site', msg: 'idle-sites-msg',
+    added: host => `Videos on ${host} now keep the browser unlocked.`
+  });
+  const excludedSites = initIdleSiteList({
+    prefix: 'idle-excluded', addButton: 'btn-add-idle-excluded', msg: 'idle-excluded-msg',
+    added: host => `Videos on ${host} no longer keep the browser unlocked.`
+  });
 
   await loadLockSettings();
   await loadShortcut();
@@ -53,7 +56,8 @@ async function initLockBehavior() {
       idleMediaSettings: getIdleMediaSettings({
         enabled: toggleIdleMedia.checked,
         scope: idleMediaScope.value,
-        sites: idleMediaSiteHosts,
+        sites: chosenSites.get(),
+        excludedSites: excludedSites.get(),
         includeAudio: toggleIdleAudio.checked,
         maxMinutes: parseInt(idleMediaMax.value, 10)
       })
@@ -68,58 +72,77 @@ async function initLockBehavior() {
     videoOffNote.classList.toggle('hidden', toggleIdle.checked);
     idleMediaFields.classList.toggle('hidden', !toggleIdleMedia.checked);
     idleMediaSites.classList.toggle('hidden', idleMediaScope.value !== 'sites');
+    idleMediaExcluded.classList.toggle('hidden', idleMediaScope.value !== 'except');
   }
 
-  function renderIdleSites() {
-    idleSiteList.textContent = '';
-    for (const host of idleMediaSiteHosts) {
-      const li = document.createElement('li');
-      li.className = 'site-item';
+  // One editable list of sites: the chosen sites or the excluded ones.
+  function initIdleSiteList({ prefix, addButton, msg, added }) {
+    const input  = document.getElementById(`${prefix}-input`);
+    const list   = document.getElementById(`${prefix}-list`);
+    const empty  = document.getElementById(`${prefix}-empty`);
+    const btnAdd = document.getElementById(addButton);
+    const msgEl  = document.getElementById(msg);
+    let hosts = [];
 
-      const avatar = document.createElement('span');
-      avatar.className = 'site-avatar';
-      avatar.textContent = host.charAt(0).toUpperCase();
+    function render() {
+      list.textContent = '';
+      for (const host of hosts) {
+        const li = document.createElement('li');
+        li.className = 'site-item';
 
-      const name = document.createElement('span');
-      name.className = 'site-item-host';
-      name.textContent = host;
+        const avatar = document.createElement('span');
+        avatar.className = 'site-avatar';
+        avatar.textContent = host.charAt(0).toUpperCase();
 
-      const remove = document.createElement('button');
-      remove.className = 'site-btn site-btn--remove';
-      remove.setAttribute('aria-label', `Remove ${host}`);
-      remove.title = 'Remove';
-      remove.textContent = '✕';
-      remove.addEventListener('click', async () => {
-        idleMediaSiteHosts = idleMediaSiteHosts.filter(h => h !== host);
-        renderIdleSites();
-        await saveLockSettings();
-      });
+        const name = document.createElement('span');
+        name.className = 'site-item-host';
+        name.textContent = host;
 
-      li.append(avatar, name, remove);
-      idleSiteList.appendChild(li);
+        const remove = document.createElement('button');
+        remove.className = 'site-btn site-btn--remove';
+        remove.setAttribute('aria-label', `Remove ${host}`);
+        remove.title = 'Remove';
+        remove.textContent = '✕';
+        remove.addEventListener('click', async () => {
+          hosts = hosts.filter(h => h !== host);
+          render();
+          await saveLockSettings();
+        });
+
+        li.append(avatar, name, remove);
+        list.appendChild(li);
+      }
+      empty.classList.toggle('hidden', hosts.length > 0);
     }
-    idleSiteEmpty.classList.toggle('hidden', idleMediaSiteHosts.length > 0);
-  }
 
-  async function addIdleSite() {
-    const host = normalizeSiteHost(idleSiteInput.value);
-    if (!host) {
-      showMsg(idleSitesMsg, 'That doesn\'t look like a website address.', 'error');
-      return;
+    async function add() {
+      const host = normalizeSiteHost(input.value);
+      if (!host) {
+        showMsg(msgEl, 'That doesn\'t look like a website address.', 'error');
+        return;
+      }
+      if (hosts.includes(host)) {
+        showMsg(msgEl, `${host} is already on the list.`, 'error');
+        return;
+      }
+      if (hosts.length >= MAX_LOCKED_SITES) {
+        showMsg(msgEl, `You can add up to ${MAX_LOCKED_SITES} sites.`, 'error');
+        return;
+      }
+      hosts = [...hosts, host];
+      input.value = '';
+      render();
+      await saveLockSettings();
+      showMsg(msgEl, added(host), 'success');
     }
-    if (idleMediaSiteHosts.includes(host)) {
-      showMsg(idleSitesMsg, `${host} is already on the list.`, 'error');
-      return;
-    }
-    if (idleMediaSiteHosts.length >= MAX_LOCKED_SITES) {
-      showMsg(idleSitesMsg, `You can add up to ${MAX_LOCKED_SITES} sites.`, 'error');
-      return;
-    }
-    idleMediaSiteHosts = [...idleMediaSiteHosts, host];
-    idleSiteInput.value = '';
-    renderIdleSites();
-    await saveLockSettings();
-    showMsg(idleSitesMsg, `Videos on ${host} now keep the browser unlocked.`, 'success');
+
+    btnAdd.addEventListener('click', add);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
+
+    return {
+      get: () => hosts,
+      set: (next) => { hosts = next; render(); }
+    };
   }
 
   const saveAndUpdate = () => { updateFields(); saveLockSettings(); };
@@ -127,8 +150,6 @@ async function initLockBehavior() {
     .forEach(el => el.addEventListener('change', saveLockSettings));
   [toggleIdle, toggleIdleMedia, idleMediaScope]
     .forEach(el => el.addEventListener('change', saveAndUpdate));
-  btnAddIdleSite.addEventListener('click', addIdleSite);
-  idleSiteInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') addIdleSite(); });
 
   async function loadLockSettings() {
     const data = await chrome.storage.local.get([
@@ -145,8 +166,8 @@ async function initLockBehavior() {
     idleMediaScope.value = media.scope;
     toggleIdleAudio.checked = media.includeAudio;
     idleMediaMax.value = String(media.maxMinutes);
-    idleMediaSiteHosts = media.sites;
-    renderIdleSites();
+    chosenSites.set(media.sites);
+    excludedSites.set(media.excludedSites);
     updateFields();
   }
 

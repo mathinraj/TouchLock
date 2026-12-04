@@ -162,7 +162,7 @@ async function initSiteCard() {
 
   hostEl.textContent = site.host;
   const grants = await new Promise((resolve) => {
-    chrome.runtime.sendMessage({ action: 'getSiteGrants' }, (res) => {
+    chrome.runtime.sendMessage({ action: 'getSiteGrants', tabId: tab.id }, (res) => {
       resolve((!chrome.runtime.lastError && res && res.grants) || {});
     });
   });

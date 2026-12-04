@@ -62,6 +62,7 @@
         <label for="site-relock">Lock an unlocked site again</label>
         <select id="site-relock" class="sq-select">
           <option value="tabs-closed">When I leave it or close all its tabs</option>
+          <option value="each-visit">Every time I open or reload it</option>
           <option value="timer-5">5 minutes after unlocking</option>
           <option value="timer-15">15 minutes after unlocking</option>
           <option value="timer-30">30 minutes after unlocking</option>
@@ -69,6 +70,7 @@
           <option value="browser-lock">Only when the browser locks</option>
         </select>
       </div>
+      <p class="sub-hint hidden" id="relock-each-visit-hint">Unlocking opens the site in that tab only. Reloading it, opening it in another tab, or coming back to it later asks again. Links inside the site stay open.</p>
       <div class="toggle-row">
         <div class="toggle-info">
           <span class="toggle-label">Include subdomains</span>
@@ -90,6 +92,22 @@
         </label>
       </div>
       <p class="sub-hint">Sites always lock again when the browser locks or restarts. Changing these settings asks for your PIN.</p>
+    </section>
+
+    <!-- Browser pages -->
+    <section class="sub-card">
+      <h2>Browser pages</h2>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <span class="toggle-label">Lock browser settings and extensions</span>
+          <span class="toggle-desc">The Extensions (Add-ons), Settings and Passwords pages ask for your PIN or fingerprint, so nobody can turn off TouchLock or change your settings there.</span>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-browser-pages">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <p class="sub-hint">They lock again just like your locked sites. Someone using your unlocked browser can still remove TouchLock by right-clicking its toolbar icon; no extension can prevent that.</p>
     </section>
   </main>
 

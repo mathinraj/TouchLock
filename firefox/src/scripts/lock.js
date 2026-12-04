@@ -24,11 +24,13 @@ const SITE_MODE = document.body.dataset.mode === 'site';
 
   let site = null;
   let returnUrl = null;
+  let noun = 'site';
 
   if (SITE_MODE) {
     const ctx = await resolveSiteContext();
     if (!ctx) return;
     ({ site, returnUrl } = ctx);
+    if (site.id === BROWSER_PAGES_ID) noun = 'page';
   }
 
   const { updateAvailable, latestVersion, latestNote } =
@@ -82,8 +84,9 @@ const SITE_MODE = document.body.dataset.mode === 'site';
   }
 
   const idleSubtitle = SITE_MODE
-    ? 'Enter your PIN or use biometrics to open this site'
+    ? `Enter your PIN or use biometrics to open this ${noun}`
     : 'Enter your PIN or use biometrics to unlock';
+  if (SITE_MODE) subtitleEl.textContent = idleSubtitle;
 
   if (!hasBiometrics) {
     bioBtn.style.display = 'none';
@@ -91,7 +94,7 @@ const SITE_MODE = document.body.dataset.mode === 'site';
     subtitleEl.textContent = pinRequiredNow
       ? 'For your security, enter your PIN this time. Your fingerprint works again after that.'
       : SITE_MODE
-        ? `Enter your ${currentPinLength}-digit PIN to open this site`
+        ? `Enter your ${currentPinLength}-digit PIN to open this ${noun}`
         : `Enter your ${currentPinLength}-digit PIN to unlock`;
   }
 
@@ -216,7 +219,7 @@ const SITE_MODE = document.body.dataset.mode === 'site';
       if (assertion && SITE_MODE) {
         chrome.runtime.sendMessage({ action: 'unlockSiteBiometric', siteId: site.id }, (res) => {
           if (!chrome.runtime.lastError && res && res.success) showSuccess();
-          else showError(res && res.pinRequired ? 'Your PIN is required this time.' : 'Could not unlock this site. Try again.');
+          else showError(res && res.pinRequired ? 'Your PIN is required this time.' : `Could not unlock this ${noun}. Try again.`);
         });
       } else if (assertion) {
         chrome.runtime.sendMessage({ action: 'biometricUnlock' }, (res) => {
@@ -264,12 +267,45 @@ const SITE_MODE = document.body.dataset.mode === 'site';
         </svg>
       </div>
       <h1 class="title" style="margin-top:8px">Unlocked</h1>
-      <p class="subtitle">${SITE_MODE ? 'Opening the site…' : 'Welcome back!'}</p>
+      <p class="subtitle">${SITE_MODE ? `Opening the ${noun}…` : 'Welcome back!'}</p>
     `;
 
-    if (SITE_MODE) setTimeout(() => location.replace(returnUrl), 400);
+    if (SITE_MODE) setTimeout(() => openReturnUrl(returnUrl), 400);
   }
 })();
+
+// Extension pages can't navigate to browser pages themselves, so the tab is
+// sent there instead. Firefox doesn't allow its about: pages even that way.
+function openReturnUrl(url) {
+  if (toHttpUrl(url)) {
+    location.replace(url);
+    return;
+  }
+  chrome.tabs.getCurrent((tab) => {
+    if (!tab) return showReopenHint(url);
+    try {
+      chrome.tabs.update(tab.id, { url }, () => {
+        if (chrome.runtime.lastError) showReopenHint(url);
+      });
+    } catch (_) {
+      showReopenHint(url);
+    }
+  });
+}
+
+function showReopenHint(url) {
+  chrome.runtime.sendMessage({ action: 'allowBrowserPagesBriefly' }, () => void chrome.runtime.lastError);
+  const pinSection = document.getElementById('pin-section');
+  if (pinSection) pinSection.style.display = 'none';
+  const subtitle = document.querySelector('.subtitle');
+  if (subtitle) subtitle.textContent = `Unlocked. Your browser doesn't let TouchLock reopen ${url}, so open it again from the browser menu within a minute.`;
+}
+
+function currentTabId() {
+  return new Promise((resolve) => {
+    chrome.tabs.getCurrent((tab) => resolve(tab ? tab.id : undefined));
+  });
+}
 
 // Returns { site, returnUrl }, or null when the page has already handled itself.
 async function resolveSiteContext() {
@@ -280,7 +316,7 @@ async function resolveSiteContext() {
 
   const titleEl = document.getElementById('title');
   const subtitleEl = document.getElementById('subtitle');
-  const returnUrl = toHttpUrl(decodeHashUrl(location.hash.slice(1)));
+  const returnUrl = toLockableUrl(decodeHashUrl(location.hash.slice(1)));
 
   if (!returnUrl) {
     titleEl.textContent = 'Nothing to unlock';
@@ -293,19 +329,21 @@ async function resolveSiteContext() {
   const { lockedSites, siteLockSettings, setupComplete } =
     await chrome.storage.local.get(['lockedSites', 'siteLockSettings', 'setupComplete']);
   const settings = getSiteLockSettings(siteLockSettings);
-  const site = findLockedSite(lockedSites || [], returnUrl, settings.includeSubdomains);
+  const site = findLockEntry(lockedSites || [], returnUrl, settings);
 
+  const tabId = await currentTabId();
   const grants = await new Promise((resolve) => {
-    chrome.runtime.sendMessage({ action: 'getSiteGrants' }, (res) => {
+    chrome.runtime.sendMessage({ action: 'getSiteGrants', tabId }, (res) => {
       resolve((!chrome.runtime.lastError && res && res.grants) || {});
     });
   });
 
   if (setupComplete !== true || !site || grants[site.id]) {
-    location.replace(returnUrl);
+    openReturnUrl(returnUrl);
     return null;
   }
 
+  if (site.id === BROWSER_PAGES_ID) titleEl.textContent = 'Page Locked';
   document.getElementById('site-host').textContent = site.host;
   document.title = `${site.host} is locked – TouchLock`;
   return { site, returnUrl };

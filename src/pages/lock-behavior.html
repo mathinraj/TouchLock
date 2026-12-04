@@ -96,6 +96,7 @@
           <select id="idle-media-scope" class="sq-select">
             <option value="all">Any website</option>
             <option value="sites">Only websites I choose</option>
+            <option value="except">Any website except these</option>
           </select>
         </div>
         <div id="idle-media-sites" class="hidden">
@@ -107,6 +108,16 @@
           <div class="msg" id="idle-sites-msg"></div>
           <ul class="site-list" id="idle-site-list"></ul>
           <p class="site-empty" id="idle-site-empty">Add a site like youtube.com. Its videos also count when embedded on other pages.</p>
+        </div>
+        <div id="idle-media-excluded" class="hidden">
+          <div class="site-add">
+            <input type="text" id="idle-excluded-input" class="sq-answer" placeholder="e.g. youtube.com"
+                   autocomplete="off" spellcheck="false" aria-label="Website whose videos don't keep the browser unlocked">
+            <button id="btn-add-idle-excluded" class="btn btn-primary site-add-btn">Add site</button>
+          </div>
+          <div class="msg" id="idle-excluded-msg"></div>
+          <ul class="site-list" id="idle-excluded-list"></ul>
+          <p class="site-empty" id="idle-excluded-empty">Add a site like youtube.com. Its videos won't keep the browser unlocked, even when embedded on other pages.</p>
         </div>
         <div class="option-row">
           <label for="toggle-idle-audio">Count music and podcasts too</label>

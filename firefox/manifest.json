@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TouchLock – Fingerprint Browser Lock",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Lock your browser profile with Touch ID, Windows Hello, or a 6-digit PIN.",
   "browser_specific_settings": {
     "gecko": {
@@ -52,7 +52,7 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["src/scripts/content.js"],
+      "js": ["src/scripts/site-lock-shared.js", "src/scripts/content.js"],
       "css": ["src/styles/content.css"],
       "run_at": "document_start",
       "all_frames": true
