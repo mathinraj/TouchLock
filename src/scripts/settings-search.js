@@ -56,7 +56,7 @@ const SETTINGS_INDEX = [
     keywords: 'erase wipe delete clear history cookies site data browsing data everything' },
   { title: 'Sites the duress PIN erases', where: 'Duress PIN', page: 'duress.html', target: '#duress-site-input', pro: true,
     keywords: 'duress sites list erase which sites' },
-  { title: 'Share anonymous usage and error reports', where: 'Sidebar › Privacy', target: '#nav-privacy',
+  { title: 'Share anonymous usage and error reports', where: 'Privacy', page: 'privacy.html', target: '#toggle-telemetry',
     keywords: 'privacy analytics telemetry error reports crash sentry posthog usage share data tracking' },
   { title: 'Request a feature or report a bug', where: 'Feedback', target: '#section-feedback',
     keywords: 'feedback request feature bug report suggestion idea email contact' },

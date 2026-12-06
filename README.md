@@ -6,7 +6,7 @@
 
 **Lock your browser — or just your bank and email sites — with Touch ID, Windows Hello, or a PIN.**
 
-![Version](https://img.shields.io/badge/version-1.8.0-6366f1)
+![Version](https://img.shields.io/badge/version-1.8.1-6366f1)
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-22c55e)
 ![Chrome](https://img.shields.io/badge/Chrome-110%2B-4285F4?logo=googlechrome&logoColor=white)
 ![Edge](https://img.shields.io/badge/Edge-110%2B-0078D7?logo=microsoftedge&logoColor=white)
@@ -115,6 +115,10 @@ To run TouchLock from source:
 <summary><strong>Version history</strong></summary>
 
 Full release notes: [touchlock.vercel.app/changelog.html](https://touchlock.vercel.app/changelog.html) · [GitHub Releases](https://github.com/mathinraj/TouchLock/releases)
+
+**v1.8.1**
+- Reliability improvements for fingerprint unlock, locked sites and the duress PIN
+- New Privacy page, opened from the Settings sidebar, with a privacy policy
 
 **v1.8.0**
 - Lock a site every time you open or reload it: unlocking opens it in one tab only (PRO)

@@ -88,23 +88,11 @@ async function init() {
   await refreshStatus();
   await initTelemetrySettings();
 
-  // ── Usage sharing (sidebar Privacy switch, see telemetry.js) ─
+  // ── Privacy link (the switch lives on privacy.html) ─
 
   async function initTelemetrySettings() {
-    const row    = document.getElementById('nav-privacy');
-    const toggle = document.getElementById('toggle-telemetry');
-
-    // Nothing to switch until a Sentry DSN or PostHog key is configured.
-    if (!telemetryAvailable()) {
-      row.classList.add('hidden');
-      return;
-    }
-
-    toggle.checked = (await telemetryChoice()) !== 'denied';
-    // setTelemetryConsent runs straight from the click so Firefox can show its prompt.
-    toggle.addEventListener('change', () => {
-      setTelemetryConsent(toggle.checked).then((on) => { toggle.checked = on; });
-    });
+    // Nothing to manage until a Sentry DSN or PostHog key is configured.
+    if (!telemetryAvailable()) document.getElementById('nav-privacy').classList.add('hidden');
   }
 
   // ── PIN strength indicator ──────────────────

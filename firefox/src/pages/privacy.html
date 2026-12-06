@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TouchLock – Privacy</title>
+  <link rel="stylesheet" href="../styles/options.css">
+  <link rel="stylesheet" href="../styles/subpage.css">
+  <link rel="stylesheet" href="../styles/privacy.css">
+</head>
+<body>
+  <main class="subpage">
+    <a class="back-link" href="options.html">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="19" y1="12" x2="5" y2="12"/>
+        <polyline points="12 19 5 12 12 5"/>
+      </svg>
+      Back to Settings
+    </a>
+
+    <header class="subpage-head">
+      <div class="section-icon accent-teal">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+      </div>
+      <div class="subpage-head-text">
+        <h1>Privacy</h1>
+        <p>What stays on your device, and what TouchLock shares to help fix bugs and improve features.</p>
+      </div>
+    </header>
+
+    <!-- On your device -->
+    <section class="sub-card">
+      <h2>Stays on your device</h2>
+      <ul class="privacy-list privacy-list--local">
+        <li>Your PIN, duress PIN and security answers, stored only as salted hashes</li>
+        <li>Your fingerprint or face. Touch ID and Windows Hello are handled by your operating system</li>
+        <li>Your settings and the sites you lock</li>
+      </ul>
+    </section>
+
+    <!-- Usage sharing -->
+    <section class="sub-card">
+      <h2>Help improve TouchLock</h2>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <span class="toggle-label" id="telemetry-label">Share anonymous error reports</span>
+          <span class="toggle-desc">Helps find problems like fingerprint unlock failing on some computers</span>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-telemetry">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <div class="privacy-columns">
+        <div>
+          <span class="privacy-title privacy-title--yes">What's shared</span>
+          <ul class="privacy-list">
+            <li>The error message, with web addresses, emails and numbers removed</li>
+            <li>Where in TouchLock's code the error happened</li>
+            <li>TouchLock version, browser and operating system</li>
+            <li class="hidden" id="usage-item">Which TouchLock features are used, with counts as ranges</li>
+          </ul>
+        </div>
+        <div>
+          <span class="privacy-title privacy-title--no">Never shared</span>
+          <ul class="privacy-list">
+            <li>Your PIN, fingerprint or security answers</li>
+            <li>Site names, web addresses or anything you browse</li>
+            <li>Your name, email or anything that identifies you</li>
+          </ul>
+        </div>
+      </div>
+
+      <p class="sub-hint"><span id="turn-off-note">Turning this off stops sharing right away and deletes anything waiting to be sent.</span>
+        Read the full <a href="https://touchlock.vercel.app/privacy.html" target="_blank" rel="noopener">privacy policy</a>.</p>
+      <div class="msg" id="telemetry-msg"></div>
+    </section>
+  </main>
+
+  <script src="../scripts/telemetry.js"></script>
+  <script src="../scripts/settings-common.js"></script>
+  <script src="../scripts/privacy.js"></script>
+</body>
+</html>

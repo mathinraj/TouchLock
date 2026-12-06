@@ -11,8 +11,8 @@
 
 const TELEMETRY_CONFIG = {
   // Leave empty to turn a service off. The Privacy switch only appears once one is set.
-  sentryDsn: '',                    // https://<publicKey>@o<org>.ingest.de.sentry.io/<projectId>
-  posthogKey: '',                   // phc_…
+  sentryDsn: 'https://3a36e74b83baba829fcd6e7ac8d5e8cb@o4512521314041856.ingest.de.sentry.io/4512521315876944',                    // https://<publicKey>@o<org>.ingest.de.sentry.io/<projectId>
+  posthogKey: 'phc_CxLGsx64CS3A99fQhbxmnoPG7wB23c86YKzGQKGegRGt',                   // phc_…
   posthogHost: 'https://eu.i.posthog.com'
 };
 
