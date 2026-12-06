@@ -204,7 +204,10 @@ let ruleSync = Promise.resolve();
 function syncSiteRules() {
   ruleSync = ruleSync
     .then(applySiteRules)
-    .catch(err => console.warn('[TouchLock] site rule sync failed:', err));
+    .catch((err) => {
+      console.warn('[TouchLock] site rule sync failed:', err);
+      telemetryCaptureError(err, { area: 'site-rules' });
+    });
   return ruleSync;
 }
 
@@ -275,7 +278,10 @@ function setBrowserLockRule(locked) {
         condition: { regexFilter: '^https?://.*$', resourceTypes: ['main_frame'] }
       }] : []
     }))
-    .catch(err => console.warn('[TouchLock] browser lock rule failed:', err));
+    .catch((err) => {
+      console.warn('[TouchLock] browser lock rule failed:', err);
+      telemetryCaptureError(err, { area: 'browser-lock-rule' });
+    });
   return ruleSync;
 }
 
@@ -511,6 +517,7 @@ async function handleSiteLockMessage(msg, sender, checkPin, checkUnlockPin) {
     case 'unlockSite': {
       if (!isFromSiteLockPage(sender)) return { success: false, error: 'Not allowed.' };
       const result = await checkUnlockPin(msg.pin);
+      telemetryTrack(result.success ? 'site_unlocked' : 'unlock_failed', { method: 'pin', target: 'site' });
       if (result.success) await unlockSite(msg.siteId, sender.tab && sender.tab.id);
       return result;
     }
@@ -518,8 +525,10 @@ async function handleSiteLockMessage(msg, sender, checkPin, checkUnlockPin) {
     case 'unlockSiteBiometric':
       if (!isFromSiteLockPage(sender)) return { success: false, error: 'Not allowed.' };
       if (!(await biometricAllowedNow())) {
+        telemetryTrack('biometric_blocked', { reason: 'pin_required', target: 'site' });
         return { success: false, pinRequired: true, error: 'Enter your PIN to unlock.' };
       }
+      telemetryTrack('site_unlocked', { method: 'biometric', target: 'site' });
       await unlockSite(msg.siteId, sender.tab && sender.tab.id);
       return { success: true };
 

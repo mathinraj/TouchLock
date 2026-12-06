@@ -1,6 +1,6 @@
 # TouchLock
 
-> TouchLock is a free, open-source browser extension for Chrome, Edge, Brave and Firefox that locks the whole browser profile, or just chosen sites such as banking and email, behind Touch ID, Windows Hello or a 4 to 10 digit PIN. Everything stays on the device: no accounts, no analytics, no third-party libraries.
+> TouchLock is a free, open-source browser extension for Chrome, Edge, Brave and Firefox that locks the whole browser profile, or just chosen sites such as banking and email, behind Touch ID, Windows Hello or a 4 to 10 digit PIN. PINs, settings and locked sites stay on the device: no accounts, no ads, no third-party libraries.
 
 Key facts:
 
@@ -25,6 +25,7 @@ Key facts:
 ## Docs
 
 - [Homepage](https://touchlock.vercel.app/): features, live lock demo, privacy and install options
+- [Privacy policy](https://touchlock.vercel.app/privacy.html)
 - [Changelog](https://touchlock.vercel.app/changelog.html): release notes for every version
 - [Feedback tracker](https://touchlock.vercel.app/feedback.html): status of bug reports and feature requests, each fixed or built within 7 days
 - [README](https://github.com/mathinraj/TouchLock/blob/main/README.md): features, permissions and development setup

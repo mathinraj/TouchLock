@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy – TouchLock</title>
+  <meta name="description" content="What TouchLock stores, what it never collects, and the optional anonymous error reports and usage you can turn on.">
+  <link rel="canonical" href="https://touchlock.vercel.app/privacy.html">
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="icon" type="image/png" sizes="128x128" href="assets/logo-128.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .policy {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 56px 24px 72px;
+      line-height: 1.7;
+    }
+    .policy a { color: #818cf8; }
+    .policy .back { display: inline-block; margin-bottom: 28px; font-size: 0.9rem; text-decoration: none; color: rgba(255,255,255,0.6); }
+    .policy h1 { font-size: clamp(1.8rem, 4vw, 2.4rem); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }
+    .policy .updated { color: rgba(255,255,255,0.5); font-size: 0.9rem; margin-bottom: 28px; }
+    .policy h2 { font-size: 1.2rem; font-weight: 700; margin: 36px 0 10px; }
+    .policy p, .policy li { color: rgba(255,255,255,0.75); font-size: 0.98rem; }
+    .policy ul { padding-left: 20px; margin: 8px 0; }
+    .policy li { margin: 4px 0; }
+    .policy .summary {
+      padding: 18px 20px;
+      border: 1px solid rgba(99,102,241,0.3);
+      border-radius: 14px;
+      background: rgba(99,102,241,0.08);
+    }
+    .policy .summary p { margin: 0; color: rgba(255,255,255,0.85); }
+    .policy table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.92rem; }
+    .policy th, .policy td { text-align: left; padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.08); vertical-align: top; color: rgba(255,255,255,0.75); }
+    .policy th { color: rgba(255,255,255,0.9); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main class="policy">
+    <a class="back" href="/">← Back to TouchLock</a>
+    <h1>Privacy Policy</h1>
+    <p class="updated">Last updated: December 2026</p>
+
+    <div class="summary">
+      <p><strong>In short:</strong> Your PIN, fingerprint, settings and locked sites stay on your device. TouchLock has no accounts and shows no ads. It sends anonymous error reports and feature usage to help fix bugs, which you can turn off anytime in Settings → Privacy (in the sidebar). These never include your PIN, the sites you visit, or anything that identifies you.</p>
+    </div>
+
+    <h2>What TouchLock stores on your device</h2>
+    <p>Everything TouchLock needs is kept in your browser's local extension storage and never leaves your device:</p>
+    <ul>
+      <li>Your PIN and security answers, hashed with SHA-256 and a random salt (never in plain text)</li>
+      <li>An identifier for your biometric credential. Touch ID and Windows Hello run through your operating system via WebAuthn; your fingerprint or face never reaches TouchLock</li>
+      <li>Your settings and the list of sites you choose to lock</li>
+    </ul>
+
+    <h2>Anonymous error reports and feature usage</h2>
+    <p>This is on by default and can be turned off at any time with the <strong>Privacy</strong> switch in the Settings sidebar. When you turn it off, TouchLock sends one final anonymous "turned off" event, then stops sending and deletes anything waiting to be sent. On Firefox, the browser's own data-collection setting also applies.</p>
+
+    <table>
+      <tr><th>Service</th><th>Purpose</th><th>Hosting</th></tr>
+      <tr><td>Sentry</td><td>Error reports, so bugs (for example fingerprint unlock failing on some computers) can be found and fixed</td><td>EU</td></tr>
+      <tr><td>PostHog</td><td>Anonymous feature usage, to learn which features help people</td><td>EU</td></tr>
+    </table>
+
+    <p><strong>What is sent</strong></p>
+    <ul>
+      <li>Error reports: the error type and message, and where in TouchLock's own code it happened. Web addresses, email addresses and long numbers are removed from messages before sending.</li>
+      <li>Events with fixed names, such as "browser locked (idle)", "fingerprint unlock failed (NotAllowedError)" or "site lock added".</li>
+      <li>Once a day: which TouchLock features are turned on, and counts as ranges (for example "2–5 locked sites").</li>
+      <li>TouchLock version, browser name and major version, and operating system type (for example "mac").</li>
+      <li>A random ID created on your device, so events from the same install can be counted together. It isn't linked to you and is deleted when you turn sharing off.</li>
+    </ul>
+
+    <p><strong>What is never sent</strong></p>
+    <ul>
+      <li>Your PIN, duress PIN, security answers, or biometric data</li>
+      <li>Site names, web addresses, page content, or your browsing history</li>
+      <li>Your name, email address, IP-based profile, or anything else that identifies you</li>
+      <li>A record of what you did before an error (no "breadcrumbs" or screen recordings)</li>
+    </ul>
+
+    <h2>When you contact us</h2>
+    <ul>
+      <li><strong>Feature requests and bug reports</strong> from Settings send the message you write, the category, your TouchLock version and, if you enter it, your email address so we can reply.</li>
+      <li><strong>Uninstall feedback</strong>: if you fill in the form after uninstalling, it includes your answer, your TouchLock version, browser, operating system and which TouchLock features you had set up. Nothing is sent unless you submit the form.</li>
+    </ul>
+
+    <h2>Permissions</h2>
+    <p>TouchLock uses browser permissions only for locking: showing the lock screen in every tab, guarding tabs while locked, locking specific sites before they load, and idle detection. The <code>history</code> and <code>browsingData</code> permissions are optional, requested only when you turn on the Duress PIN, used only to erase the data you chose, and removed when you turn it off.</p>
+
+    <h2>Sharing and selling</h2>
+    <p>We don't sell or share data with anyone. Error reports and usage events are only used to fix bugs and improve TouchLock.</p>
+
+    <h2>Children</h2>
+    <p>TouchLock is a general-purpose tool and doesn't knowingly collect information from children.</p>
+
+    <h2>Changes</h2>
+    <p>If this policy changes, the date above is updated and the change is noted in the <a href="changelog.html">changelog</a>.</p>
+
+    <h2>Contact</h2>
+    <p>Questions? Email <a href="mailto:mathinraj7@gmail.com">mathinraj7@gmail.com</a> or open an issue on <a href="https://github.com/mathinraj/TouchLock/issues" target="_blank" rel="noopener">GitHub</a>.</p>
+  </main>
+</body>
+</html>

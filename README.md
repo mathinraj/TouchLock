@@ -79,7 +79,7 @@ That's it — your browser locks the next time it starts.
 - **Local only.** Your PIN, biometrics, settings, and locked sites never leave your device.
 - **Hashed, never plain text.** The PIN and security answers are hashed with SHA-256 and a random salt.
 - **On-device biometrics.** WebAuthn platform authenticators with user verification required; fingerprints never reach TouchLock.
-- **No tracking.** No accounts, analytics, or ads.
+- **No accounts or ads.** [Privacy policy](https://touchlock.vercel.app/privacy.html).
 - **Auditable.** Plain JavaScript, no third-party libraries.
 
 > **Limitation:** someone with access to an unlocked browser can still disable or remove the extension from the browser's extensions page.

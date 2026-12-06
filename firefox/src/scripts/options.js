@@ -86,6 +86,26 @@ async function init() {
   const hasUpdate = await loadUpdateBanner();
   if (!hasUpdate) await loadRateBanner();
   await refreshStatus();
+  await initTelemetrySettings();
+
+  // ── Usage sharing (sidebar Privacy switch, see telemetry.js) ─
+
+  async function initTelemetrySettings() {
+    const row    = document.getElementById('nav-privacy');
+    const toggle = document.getElementById('toggle-telemetry');
+
+    // Nothing to switch until a Sentry DSN or PostHog key is configured.
+    if (!telemetryAvailable()) {
+      row.classList.add('hidden');
+      return;
+    }
+
+    toggle.checked = (await telemetryChoice()) !== 'denied';
+    // setTelemetryConsent runs straight from the click so Firefox can show its prompt.
+    toggle.addEventListener('change', () => {
+      setTelemetryConsent(toggle.checked).then((on) => { toggle.checked = on; });
+    });
+  }
 
   // ── PIN strength indicator ──────────────────
 
@@ -275,8 +295,10 @@ async function init() {
       });
 
       showMsg(bioMsg, 'Biometric credential registered successfully!', 'success');
+      telemetryTrack('biometric_registered');
       await refreshStatus();
     } catch (err) {
+      telemetryBiometricFailure(err, 'register');
       if (err.name === 'NotAllowedError') {
         showMsg(bioMsg, 'Registration cancelled or timed out.', 'error');
       } else if (err.name === 'SecurityError' && WEBAUTHN_NEEDS_HOST_ACCESS) {

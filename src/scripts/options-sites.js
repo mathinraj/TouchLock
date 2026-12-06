@@ -166,6 +166,7 @@ async function initLockedSites() {
     }
 
     await chrome.storage.local.set({ lockedSites: [...sites, createSiteEntry(sites, host)] });
+    telemetryTrack('site_lock_added', { from: 'settings' });
     input.value = '';
     showMsg(msg, `${host} is now locked. Any open tabs on it were locked too.`, 'success');
   }
@@ -175,6 +176,7 @@ async function initLockedSites() {
     const { lockedSites } = await chrome.storage.local.get('lockedSites');
     const next = (lockedSites || []).filter(s => s.id !== site.id);
     await chrome.storage.local.set({ lockedSites: next });
+    telemetryTrack('site_lock_removed');
     showMsg(msg, `${site.host} is no longer locked.`, 'success');
   }
 

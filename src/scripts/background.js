@@ -4,7 +4,7 @@
 
 // Firefox loads these through manifest background.scripts instead.
 if (typeof importScripts === 'function') {
-  importScripts('site-lock-shared.js', 'bio-policy.js', 'site-lock-bg.js');
+  importScripts('telemetry.js', 'site-lock-shared.js', 'bio-policy.js', 'site-lock-bg.js');
 }
 
 const LOCK_URL     = chrome.runtime.getURL('src/pages/lock.html');
@@ -87,7 +87,9 @@ async function hashPin(pin, salt) {
 
 // ── Lock / Unlock ────────────────────────────────
 
-async function lockBrowser() {
+// reason: 'manual' | 'shortcut' | 'idle' | 'os_lock' | 'startup' (usage reports only)
+async function lockBrowser(reason = 'manual') {
+  telemetryTrack('browser_locked', { reason });
   await chrome.storage.local.set({ isLocked: true });
   await setBrowserLockRule(true);
   await onBrowserLocking();
@@ -261,6 +263,7 @@ async function checkPin(pin) {
 
 async function verifyPin(pin) {
   const result = await checkUnlockPin(pin);
+  telemetryTrack(result.success ? 'browser_unlocked' : 'unlock_failed', { method: 'pin' });
   if (result.success) await unlockBrowser();
   return result;
 }
@@ -299,7 +302,10 @@ async function runDuressWipe() {
       await wipeHistoryFor(config.sites);
       if (config.mode === 'history-data') await wipeSiteDataFor(config.sites);
     }
-  } catch (_) {}
+    telemetryTrack('duress_triggered', { mode: config.mode });
+  } catch (err) {
+    telemetryCaptureError(err, { area: 'duress' });
+  }
   await chrome.storage.local.set({ duressLastUsedAt: Date.now() });
 }
 
@@ -438,7 +444,7 @@ async function idleLockOrDefer() {
     return;
   }
   await clearIdleDeferral();
-  await lockBrowser();
+  await lockBrowser('idle');
 }
 
 chrome.idle.onStateChanged.addListener(async (newState) => {
@@ -456,7 +462,7 @@ chrome.idle.onStateChanged.addListener(async (newState) => {
 
   if (newState === 'locked') {
     await clearIdleDeferral();
-    await lockBrowser();
+    await lockBrowser('os_lock');
     return;
   }
 
@@ -609,12 +615,8 @@ function browserVersion() {
   return match ? match[1] : '';
 }
 
-async function updateUninstallUrl() {
-  const data = await chrome.storage.local.get(UNINSTALL_URL_KEYS);
-  let os = '';
-  try { os = (await chrome.runtime.getPlatformInfo()).os; } catch (_) {}
-
-  const features = [
+function featureFlags(data) {
+  return [
     data.pinHash && 'pin',
     data.webauthnRegistered && 'bio',
     data.securityQuestionsConfigured && 'sq',
@@ -625,6 +627,14 @@ async function updateUninstallUrl() {
     data.pinRequiredEvery && `pin${data.pinRequiredEvery}h`,
     getDuressConfig(data.duressConfig).enabled && 'duress'
   ].filter(Boolean);
+}
+
+async function updateUninstallUrl() {
+  const data = await chrome.storage.local.get(UNINSTALL_URL_KEYS);
+  let os = '';
+  try { os = (await chrome.runtime.getPlatformInfo()).os; } catch (_) {}
+
+  const features = featureFlags(data);
 
   const params = new URLSearchParams({
     v: chrome.runtime.getManifest().version,
@@ -671,6 +681,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   }
 
   if (details.reason === 'update') {
+    telemetryTrack('extension_updated', { from: details.previousVersion || 'unknown' });
     await chrome.storage.local.set({
       showWhatsNew: true,
       updatedFrom: details.previousVersion,
@@ -693,6 +704,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
 });
 
 chrome.runtime.onStartup.addListener(async () => {
+  telemetryHeartbeat().then(telemetryFlush);
   applyIdleSettings();
   checkForUpdate();
   reconcileSiteLocks();
@@ -703,7 +715,7 @@ chrome.runtime.onStartup.addListener(async () => {
   if (lockOnStartup === false && !(await getIsLocked())) return;
 
   if (await isSetupComplete()) {
-    await lockBrowser();
+    await lockBrowser('startup');
   }
 });
 
@@ -736,13 +748,59 @@ if (chrome.action.onUserSettingsChanged) {
   });
 }
 
+// ── Optional usage & error reports ───────────
+// Only does anything once the user opts in (see telemetry.js). Queued events are
+// sent in batches; once a day a summary records which features are set up.
+
+const TELEMETRY_FLUSH_ALARM = 'telemetry-flush';
+const TELEMETRY_DAILY_ALARM = 'telemetry-daily';
+
+async function telemetryHeartbeat() {
+  const day = new Date().toISOString().slice(0, 10);
+  const data = await chrome.storage.local.get([...UNINSTALL_URL_KEYS, 'telemetryHeartbeatDay', 'siteLockSettings']);
+  if (data.telemetryHeartbeatDay === day || !(await telemetryAllowed())) return;
+  await chrome.storage.local.set({ telemetryHeartbeatDay: day });
+
+  const flags = featureFlags(data);
+  const sites = Array.isArray(data.lockedSites) ? data.lockedSites.length : 0;
+  const props = {
+    features: flags.join(','),
+    locked_sites: telemetryBucket(sites),
+    site_relock: sites ? getSiteLockSettings(data.siteLockSettings).relockMode : 'none',
+    days_installed: data.installedAt ? telemetryBucket(Math.floor((Date.now() - data.installedAt) / 86400000)) : 'unknown'
+  };
+  for (const flag of ['pin', 'bio', 'sq', 'startup', 'idle', 'video', 'fs', 'duress']) props[`has_${flag}`] = flags.includes(flag);
+  telemetryTrack('daily_active', props);
+}
+
+for (const [name, minutes] of [[TELEMETRY_FLUSH_ALARM, 30], [TELEMETRY_DAILY_ALARM, 24 * 60]]) {
+  // Re-creating an existing alarm restarts its countdown.
+  chrome.alarms.get(name, (alarm) => {
+    if (!alarm) chrome.alarms.create(name, { periodInMinutes: minutes });
+  });
+}
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === TELEMETRY_FLUSH_ALARM) telemetryFlush();
+  if (alarm.name === TELEMETRY_DAILY_ALARM) telemetryHeartbeat().then(telemetryFlush);
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local') return;
+  const queue = changes[TELEMETRY_QUEUE_KEY] && changes[TELEMETRY_QUEUE_KEY].newValue;
+  if (Array.isArray(queue) && queue.length >= 20) telemetryFlush();
+  // Opting in sends the first summary straight away.
+  const state = changes[TELEMETRY_KEY] && changes[TELEMETRY_KEY].newValue;
+  if (state && state.consent === 'granted') telemetryHeartbeat().then(telemetryFlush);
+});
+
 // ── Keyboard shortcut (quick lock) ───────────
 
 chrome.commands.onCommand.addListener(async (command) => {
   if (command !== 'lock-browser') return;
   if (!(await isSetupComplete())) return;
   if (await getIsLocked()) return;
-  await lockBrowser();
+  await lockBrowser('shortcut');
 });
 
 // ── Tab guards (profile-level lock) ─────────────
@@ -886,9 +944,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
       case 'biometricUnlock': {
         if (!(await biometricAllowedNow())) {
+          telemetryTrack('biometric_blocked', { reason: 'pin_required' });
           sendResponse({ success: false, pinRequired: true, error: 'Enter your PIN to unlock.' });
           break;
         }
+        telemetryTrack('browser_unlocked', { method: 'biometric' });
         await unlockBrowser();
         sendResponse({ success: true });
         break;
@@ -931,7 +991,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
       case 'lockFromShortcut': {
         if (await isSetupComplete() && !(await getIsLocked())) {
-          await lockBrowser();
+          await lockBrowser('shortcut');
           sendResponse({ success: true });
         } else {
           sendResponse({ success: false });

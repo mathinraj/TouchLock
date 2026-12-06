@@ -234,6 +234,7 @@ const SITE_MODE = document.body.dataset.mode === 'site';
         setTimeout(() => triggerBiometrics(true, retryCount + 1), 800);
         return;
       }
+      telemetryBiometricFailure(err, SITE_MODE ? 'site_lock' : 'lock_screen');
 
       bioAutoStatus.style.display = 'none';
       subtitleEl.textContent = idleSubtitle;

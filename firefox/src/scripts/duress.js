@@ -202,6 +202,7 @@ async function initDuress() {
     await chrome.storage.local.set({ duressConfig: next });
     config = getDuressConfig(next);
     dropPermissions(DURESS_MODES[mode]);
+    telemetryTrack(wasEnabled ? 'duress_updated' : 'duress_enabled', { mode });
 
     pin1.value = '';
     pin2.value = '';
@@ -217,6 +218,7 @@ async function initDuress() {
     await chrome.storage.local.set({ duressConfig: next });
     config = getDuressConfig(next);
     dropPermissions([]);
+    telemetryTrack('duress_disabled');
     render();
     showMsg(msg, 'Duress PIN is off. TouchLock no longer has permission to erase browsing data.', 'success');
   }

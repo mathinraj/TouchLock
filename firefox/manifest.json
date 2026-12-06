@@ -8,7 +8,8 @@
       "id": "touchlock@touchlock.dev",
       "strict_min_version": "115.0",
       "data_collection_permissions": {
-        "required": ["none"]
+        "required": ["none"],
+        "optional": ["technicalAndInteraction"]
       }
     }
   },
@@ -30,6 +31,7 @@
   ],
   "background": {
     "scripts": [
+      "src/scripts/telemetry.js",
       "src/scripts/site-lock-shared.js",
       "src/scripts/bio-policy.js",
       "src/scripts/site-lock-bg.js",

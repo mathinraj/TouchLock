@@ -155,6 +155,7 @@ async function initSiteCard() {
         return;
       }
       await chrome.storage.local.set({ lockedSites: [...sites, createSiteEntry(sites, host)] });
+      await telemetryTrack('site_lock_added', { from: 'popup' });
       window.close();
     });
     return;
@@ -194,6 +195,7 @@ async function initIdleCard() {
       await chrome.storage.local.remove('idleSnoozeUntil');
     } else {
       await chrome.storage.local.set({ idleSnoozeUntil: Date.now() + IDLE_SNOOZE_MS });
+      telemetryTrack('idle_snoozed');
     }
     render();
   });

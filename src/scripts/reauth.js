@@ -131,6 +131,7 @@ function showReauthDialog(reason, { hasPin, pinLength, credentialId }) {
         });
         if (assertion) close(true);
       } catch (err) {
+        telemetryBiometricFailure(err, 'confirm');
         fail(err.name === 'NotAllowedError' ? 'Verification cancelled or timed out.' : 'Biometric verification failed.');
       }
     }

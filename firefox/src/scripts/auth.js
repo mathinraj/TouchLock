@@ -62,6 +62,7 @@ async function authenticate() {
       });
     }
   } catch (err) {
+    telemetryBiometricFailure(err, 'auth_window');
     if (err.name === 'NotAllowedError') {
       fail('Verification cancelled or timed out.');
     } else {
