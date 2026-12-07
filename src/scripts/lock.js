@@ -192,8 +192,13 @@ const SITE_MODE = document.body.dataset.mode === 'site';
   // ── Biometric authentication ───────────────
 
   const MAX_AUTO_RETRIES = 2;
+  // One prompt at a time: tapping the button while the automatic prompt is open would
+  // otherwise fail with "A request is already pending."
+  let bioPending = false;
 
   async function triggerBiometrics(isAutoTrigger, retryCount) {
+    if (bioPending) return;
+    bioPending = true;
     bioAutoStatus.style.display = 'flex';
     bioAutoStatus.querySelector('span').textContent = 'Waiting for biometric verification…';
 
@@ -248,6 +253,8 @@ const SITE_MODE = document.body.dataset.mode === 'site';
             : `Authentication failed: ${err.message}`
         );
       }
+    } finally {
+      bioPending = false;
     }
   }
 

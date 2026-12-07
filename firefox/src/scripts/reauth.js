@@ -112,7 +112,12 @@ function showReauthDialog(reason, { hasPin, pinLength, credentialId }) {
       });
     }
 
+    // A second tap while the prompt is open would fail with "A request is already pending."
+    let bioPending = false;
+
     async function useBiometrics() {
+      if (bioPending) return;
+      bioPending = true;
       try {
         const challenge = new Uint8Array(32);
         crypto.getRandomValues(challenge);
@@ -133,6 +138,8 @@ function showReauthDialog(reason, { hasPin, pinLength, credentialId }) {
       } catch (err) {
         telemetryBiometricFailure(err, 'confirm');
         fail(err.name === 'NotAllowedError' ? 'Verification cancelled or timed out.' : 'Biometric verification failed.');
+      } finally {
+        bioPending = false;
       }
     }
 

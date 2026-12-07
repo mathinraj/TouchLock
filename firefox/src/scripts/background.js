@@ -779,6 +779,19 @@ function findGuardTab(tabs) {
       || tabs.find(t => isAllowedWhileLocked(t.url));
 }
 
+// Chrome rejects tab edits while the user is dragging a tab. The guard still has
+// to win, so the edit is tried again shortly after.
+async function editTab(edit) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await edit();
+    } catch (err) {
+      if (attempt >= 10 || !/cannot be edited right now/i.test((err && err.message) || '')) throw err;
+      await new Promise(resolve => setTimeout(resolve, 150));
+    }
+  }
+}
+
 // Guard 1: When user switches to a non-allowed tab, force them back.
 // When unlocked, clear any stale overlay the tab may have missed.
 chrome.tabs.onActivated.addListener(async (activeInfo) => {
@@ -796,9 +809,9 @@ chrome.tabs.onActivated.addListener(async (activeInfo) => {
     const windowTabs = await chrome.tabs.query({ windowId: activeInfo.windowId });
     const guard = findGuardTab(windowTabs);
     if (guard) {
-      chrome.tabs.update(guard.id, { active: true });
+      await editTab(() => chrome.tabs.update(guard.id, { active: true }));
     } else {
-      chrome.tabs.create({ windowId: activeInfo.windowId, url: LOCK_URL, active: true });
+      await editTab(() => chrome.tabs.create({ windowId: activeInfo.windowId, url: LOCK_URL, active: true }));
     }
   } catch (_) {}
 });
@@ -812,7 +825,7 @@ chrome.tabs.onCreated.addListener(async (tab) => {
     const windowTabs = await chrome.tabs.query({ windowId: tab.windowId });
     const guard = findGuardTab(windowTabs);
     if (guard) {
-      chrome.tabs.update(guard.id, { active: true });
+      await editTab(() => chrome.tabs.update(guard.id, { active: true }));
     }
   } catch (_) {}
 });
@@ -838,9 +851,9 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
     const windowTabs = await chrome.tabs.query({ windowId: tab.windowId });
     const guard = findGuardTab(windowTabs);
     if (guard) {
-      chrome.tabs.update(guard.id, { active: true });
+      await editTab(() => chrome.tabs.update(guard.id, { active: true }));
     } else {
-      chrome.tabs.create({ windowId: tab.windowId, url: LOCK_URL, active: true });
+      await editTab(() => chrome.tabs.create({ windowId: tab.windowId, url: LOCK_URL, active: true }));
     }
   } catch (_) {}
 });
@@ -854,7 +867,7 @@ chrome.tabs.onRemoved.addListener(async (_tabId, removeInfo) => {
     const windowTabs = await chrome.tabs.query({ windowId: removeInfo.windowId });
     const hasGuard = windowTabs.some(t => isAllowedWhileLocked(t.url));
     if (!hasGuard) {
-      chrome.tabs.create({ windowId: removeInfo.windowId, url: LOCK_URL, active: true });
+      await editTab(() => chrome.tabs.create({ windowId: removeInfo.windowId, url: LOCK_URL, active: true }));
     }
   } catch (_) {}
 });
@@ -869,7 +882,7 @@ chrome.windows.onCreated.addListener(async (window) => {
       const windowTabs = await chrome.tabs.query({ windowId: window.id });
       const hasGuard = windowTabs.some(t => isAllowedWhileLocked(t.url));
       if (!hasGuard) {
-        chrome.tabs.create({ windowId: window.id, url: LOCK_URL, active: true });
+        await editTab(() => chrome.tabs.create({ windowId: window.id, url: LOCK_URL, active: true }));
       }
     } catch (_) {}
   }, 250);
