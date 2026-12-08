@@ -62,7 +62,7 @@ async function initLockBehavior() {
         maxMinutes: parseInt(idleMediaMax.value, 10)
       })
     });
-    chrome.runtime.sendMessage({ action: 'updateIdleSettings' });
+    chrome.runtime.sendMessage({ action: 'updateIdleSettings' }).catch(() => {});
     showMsg(lockMsg, 'Saved.', 'success');
   }
 
@@ -187,9 +187,9 @@ async function initLockBehavior() {
     if (firefoxCommands && firefoxCommands.openShortcutSettings) {
       firefoxCommands.openShortcutSettings();
     } else if (firefoxCommands) {
-      chrome.tabs.create({ url: 'about:addons' });
+      chrome.tabs.create({ url: 'about:addons' }).catch(() => {});
     } else {
-      chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
+      chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }).catch(() => {});
     }
   });
 

@@ -64,7 +64,7 @@
       if (browserShortcut && shortcutsMatch(sc, browserShortcut)) return;
       e.preventDefault();
       try {
-        chrome.runtime.sendMessage({ action: 'lockFromShortcut' });
+        chrome.runtime.sendMessage({ action: 'lockFromShortcut' }).catch(() => {});
       } catch (_) {}
     }
   }
@@ -264,7 +264,7 @@
     bioBtn.addEventListener('click', requestBiometric);
     forgotLink.addEventListener('click', (e) => {
       e.preventDefault();
-      chrome.runtime.sendMessage({ action: 'openRecovery' });
+      chrome.runtime.sendMessage({ action: 'openRecovery' }).catch(() => {});
     });
 
     setTimeout(() => pinInput.focus(), 100);
@@ -297,7 +297,7 @@
     }
 
     function requestBiometric() {
-      chrome.runtime.sendMessage({ action: 'openBiometricAuth' });
+      chrome.runtime.sendMessage({ action: 'openBiometricAuth' }).catch(() => {});
     }
 
     function showError(text) {

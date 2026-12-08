@@ -78,23 +78,23 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   btnSetup.addEventListener('click', () => {
-    chrome.runtime.openOptionsPage();
+    chrome.runtime.openOptionsPage().catch(() => {});
     window.close();
   });
 
   document.getElementById('btn-settings-icon').addEventListener('click', () => {
-    chrome.runtime.openOptionsPage();
+    chrome.runtime.openOptionsPage().catch(() => {});
     window.close();
   });
 
   btnWhatsNew.addEventListener('click', () => {
-    chrome.tabs.create({ url: chrome.runtime.getURL('src/pages/whats-new.html') });
+    chrome.tabs.create({ url: chrome.runtime.getURL('src/pages/whats-new.html') }).catch(() => {});
     window.close();
   });
 
   document.getElementById('btn-rate-now').addEventListener('click', async () => {
     await chrome.storage.local.set({ rated: true });
-    chrome.tabs.create({ url: getReviewUrl() });
+    chrome.tabs.create({ url: getReviewUrl() }).catch(() => {});
     window.close();
   });
 
@@ -105,7 +105,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   document.getElementById('btn-update').addEventListener('click', () => {
-    chrome.tabs.create({ url: getStoreUrl() });
+    chrome.tabs.create({ url: getStoreUrl() }).catch(() => {});
     window.close();
   });
 

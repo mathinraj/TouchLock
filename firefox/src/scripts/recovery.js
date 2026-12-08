@@ -70,7 +70,7 @@
       await chrome.storage.local.set({ isLocked: false });
 
       // Notify background to clean up lock tabs / overlays
-      chrome.runtime.sendMessage({ action: 'recoveryComplete' });
+      chrome.runtime.sendMessage({ action: 'recoveryComplete' }).catch(() => {});
 
       formSection.style.display = 'none';
       document.getElementById('subtitle').textContent = '';

@@ -101,7 +101,7 @@ const SITE_MODE = document.body.dataset.mode === 'site';
   if (SITE_MODE) {
     document.getElementById('close-tab').addEventListener('click', () => {
       chrome.tabs.getCurrent((tab) => {
-        if (tab) chrome.tabs.remove(tab.id);
+        if (tab) chrome.tabs.remove(tab.id).catch(() => {});
         else window.close();
       });
     });
@@ -130,7 +130,7 @@ const SITE_MODE = document.body.dataset.mode === 'site';
   // ── Fullscreen lock mode ─────────────────────
 
   // The background records which windows it made fullscreen and restores them on unlock.
-  if (!SITE_MODE) chrome.runtime.sendMessage({ action: 'lockFullscreen' });
+  if (!SITE_MODE) chrome.runtime.sendMessage({ action: 'lockFullscreen' }).catch(() => {});
 
   // ── Auto-trigger biometrics if registered ──
 

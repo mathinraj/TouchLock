@@ -341,7 +341,7 @@ async function init() {
       idleLockEnabled: toggleIdle.checked,
       idleLockTimeout: idlePicker.get()
     });
-    chrome.runtime.sendMessage({ action: 'updateIdleSettings' });
+    chrome.runtime.sendMessage({ action: 'updateIdleSettings' }).catch(() => {});
     showMsg(lockMsg, 'Lock settings saved.', 'success');
     await loadLockSummary();
     await refreshStatus();
@@ -415,7 +415,7 @@ async function init() {
   }
 
   btnWhatsNew.addEventListener('click', () => {
-    chrome.tabs.create({ url: chrome.runtime.getURL('src/pages/whats-new.html') });
+    chrome.tabs.create({ url: chrome.runtime.getURL('src/pages/whats-new.html') }).catch(() => {});
     whatsNewDot.classList.add('hidden');
     chrome.storage.local.set({ showWhatsNew: false });
   });

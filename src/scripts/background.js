@@ -141,7 +141,22 @@ async function unlockBrowser() {
   const { pendingUpdateUrl } = await chrome.storage.local.get('pendingUpdateUrl');
   if (pendingUpdateUrl) {
     await chrome.storage.local.remove('pendingUpdateUrl');
-    chrome.tabs.create({ url: pendingUpdateUrl });
+    await openTab(pendingUpdateUrl);
+  }
+}
+
+// tabs.create without a windowId fails with "No current window" when the last focused
+// window isn't a normal browser window (a popup, DevTools) or none is open.
+async function openTab(url, windowId) {
+  try {
+    if (windowId === undefined) {
+      const win = await chrome.windows.getLastFocused({ windowTypes: ['normal'] }).catch(() => null);
+      if (!win) return await chrome.windows.create({ url, type: 'normal', focused: true });
+      windowId = win.id;
+    }
+    return await chrome.tabs.create({ windowId, url, active: true });
+  } catch (err) {
+    telemetryCaptureError(err, { area: 'open-tab' });
   }
 }
 
@@ -677,7 +692,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
       chrome.action.setBadgeTextColor({ color: '#ffffff' });
     } catch (_) {}
 
-    chrome.tabs.create({ url: WELCOME_URL });
+    await openTab(WELCOME_URL);
   }
 
   if (details.reason === 'update') {
@@ -968,7 +983,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       }
 
       case 'openRecovery': {
-        chrome.tabs.create({ url: RECOVERY_URL, active: true });
+        await openTab(RECOVERY_URL, sender.tab ? sender.tab.windowId : undefined);
         sendResponse({ success: true });
         break;
       }
@@ -986,7 +1001,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           width: 420,
           height: 380,
           focused: true
-        });
+        }).catch(err => telemetryCaptureError(err, { area: 'auth-window' }));
         sendResponse({ success: true });
         break;
       }
@@ -1039,7 +1054,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       }
 
       case 'openUrl': {
-        chrome.tabs.create({ url: msg.url });
+        await openTab(msg.url, sender.tab ? sender.tab.windowId : undefined);
         sendResponse({ success: true });
         break;
       }

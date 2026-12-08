@@ -11,7 +11,7 @@
 
   ['btn-setup', 'btn-setup-bottom'].forEach((id) => {
     document.getElementById(id).addEventListener('click', () => {
-      chrome.tabs.update({ url: chrome.runtime.getURL('src/pages/options.html') });
+      chrome.tabs.update({ url: chrome.runtime.getURL('src/pages/options.html') }).catch(() => {});
     });
   });
 
@@ -51,7 +51,7 @@
   });
 
   dismiss.addEventListener('click', () => {
-    chrome.runtime.sendMessage({ action: 'dismissPinToToolbar' });
+    chrome.runtime.sendMessage({ action: 'dismissPinToToolbar' }).catch(() => {});
     banner.classList.add('fade-out');
     setTimeout(() => banner.classList.add('hidden'), 400);
   });
