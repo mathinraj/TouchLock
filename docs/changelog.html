@@ -236,12 +236,52 @@
 
     <section class="timeline container">
 
-      <!-- v1.8.1 -->
+      <!-- v1.8.2 -->
       <div class="version-block latest">
         <div class="version-dot"></div>
         <div class="version-header">
-          <span class="version-tag">v1.8.1</span>
+          <span class="version-tag">v1.8.2</span>
           <span class="version-badge latest">Latest</span>
+          <span class="version-date">December 2026</span>
+        </div>
+        <p class="version-desc">Bug fixes for the lock screen, fingerprint unlock and opening pages.</p>
+        <div class="change-list">
+          <div class="change-item">
+            <div class="change-icon fix"><i class="fa-solid fa-table-cells"></i></div>
+            <div class="change-content">
+              <h4>Lock Holds While Dragging Tabs</h4>
+              <p>Dragging a tab while the browser was locked could stop TouchLock from bringing the lock screen back. It now tries again until the lock screen is in front.</p>
+            </div>
+          </div>
+          <div class="change-item">
+            <div class="change-icon fix"><i class="fa-solid fa-fingerprint"></i></div>
+            <div class="change-content">
+              <h4>No More Double Fingerprint Prompts</h4>
+              <p>Tapping "Unlock with Biometrics" while the automatic prompt was already open could fail with "A request is already pending". Only one prompt opens at a time now.</p>
+            </div>
+          </div>
+          <div class="change-item">
+            <div class="change-icon fix"><i class="fa-solid fa-window-restore"></i></div>
+            <div class="change-content">
+              <h4>Pages Always Open Correctly</h4>
+              <p>Opening the welcome page, PIN recovery or a link from the lock screen could fail when no regular browser window was focused, for example with the fingerprint popup in front. TouchLock now picks a browser window, or opens one.</p>
+            </div>
+          </div>
+          <div class="change-item">
+            <div class="change-icon fix"><i class="fa-solid fa-plug-circle-check"></i></div>
+            <div class="change-content">
+              <h4>Fewer Hidden Errors After Updates</h4>
+              <p>Settings and the lock screen no longer leave errors behind when TouchLock is restarting in the background, such as right after an update.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- v1.8.1 -->
+      <div class="version-block">
+        <div class="version-dot"></div>
+        <div class="version-header">
+          <span class="version-tag">v1.8.1</span>
           <span class="version-date">December 2026</span>
         </div>
         <p class="version-desc">Reliability fixes and a new Privacy setting.</p>
