@@ -145,11 +145,20 @@ async function initSiteCard() {
   hostEl.title = site ? site.host : host;
   card.classList.remove('hidden');
 
+  const lockThisTab = () => {
+    chrome.runtime.sendMessage({ action: 'lockTab', tabId: tab.id }, (res) => {
+      if (!chrome.runtime.lastError && res && res.success) window.close();
+      else stateEl.textContent = (res && res.error) || 'Could not lock this tab';
+    });
+  };
+
   if (!site) {
     hostEl.textContent = host;
     stateEl.textContent = 'Not locked';
-    btn.innerHTML = 'Lock site <span class="pro-badge">PRO</span>';
-    btn.addEventListener('click', async () => {
+    btn.textContent = 'Lock tab';
+    btn.title = 'Lock this tab until you unlock it';
+    btn.addEventListener('click', lockThisTab);
+    initSiteMenu(lockThisTab, async () => {
       if (sites.length >= MAX_LOCKED_SITES) {
         stateEl.textContent = `Limit of ${MAX_LOCKED_SITES} sites reached`;
         return;
@@ -169,7 +178,8 @@ async function initSiteCard() {
   });
 
   if (grants[site.id]) {
-    stateEl.textContent = 'Unlocked for now';
+    stateEl.textContent = describeUnlockScope(settings);
+    stateEl.title = stateEl.textContent;
     stateEl.classList.add('unlocked');
     btn.textContent = 'Lock now';
     btn.addEventListener('click', () => {
@@ -179,6 +189,27 @@ async function initSiteCard() {
     stateEl.textContent = 'Locked';
     btn.classList.add('hidden');
   }
+}
+
+function initSiteMenu(onLockTab, onAddSite) {
+  const more = document.getElementById('btn-site-more');
+  const menu = document.getElementById('site-menu');
+  more.classList.remove('hidden');
+  more.addEventListener('click', () => {
+    const open = menu.classList.toggle('hidden') === false;
+    more.setAttribute('aria-expanded', String(open));
+  });
+  document.getElementById('btn-menu-lock-tab').addEventListener('click', onLockTab);
+  document.getElementById('btn-menu-add-site').addEventListener('click', onAddSite);
+
+  chrome.commands.getAll((cmds) => {
+    if (chrome.runtime.lastError) return;
+    const cmd = cmds.find(c => c.name === 'lock-current-tab');
+    if (!cmd || !cmd.shortcut) return;
+    const kbd = document.getElementById('lock-tab-shortcut');
+    kbd.textContent = cmd.shortcut.replace('MacCtrl', 'Ctrl');
+    kbd.classList.remove('hidden');
+  });
 }
 
 async function initIdleCard() {

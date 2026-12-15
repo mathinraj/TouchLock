@@ -58,7 +58,31 @@
             <span class="row-title" id="site-card-host"></span>
             <span class="row-sub" id="site-card-state"></span>
           </div>
-          <button class="row-btn" id="btn-site-action"></button>
+          <div class="row-split">
+            <button class="row-btn" id="btn-site-action"></button>
+            <button class="row-btn row-btn--more hidden" id="btn-site-more" title="More lock options"
+                    aria-label="More lock options" aria-expanded="false" aria-controls="site-menu">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="site-menu hidden" id="site-menu">
+          <button class="site-menu-item" id="btn-menu-add-site">
+            <span class="site-menu-text">
+              <span class="site-menu-title">Add to locked sites <span class="pro-badge">PRO</span></span>
+              <span class="site-menu-desc">Ask for your PIN every time this site opens</span>
+            </span>
+          </button>
+          <button class="site-menu-item" id="btn-menu-lock-tab">
+            <span class="site-menu-text">
+              <span class="site-menu-title">Lock this tab</span>
+              <span class="site-menu-desc">Only this tab, until you unlock it or close it</span>
+            </span>
+            <kbd class="shortcut hidden" id="lock-tab-shortcut"></kbd>
+          </button>
         </div>
 
         <!-- Idle auto-lock (shown when enabled) -->

@@ -278,6 +278,76 @@ button { font-family: inherit; }
   border-color: rgba(255, 255, 255, 0.16);
 }
 
+.row-split {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.row-split .row-btn:has(+ .row-btn--more:not(.hidden)) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.row-btn--more {
+  padding: 6px 6px;
+  margin-left: -1px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.row-btn--more svg { transition: transform 0.15s ease; }
+.row-btn--more[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+.site-menu {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.site-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: #e4e4e7;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.site-menu-item:hover { background: rgba(255, 255, 255, 0.06); }
+
+.site-menu-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.site-menu-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.site-menu-desc {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.site-menu-item .shortcut {
+  position: static;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.1);
+}
+
 .pro-badge {
   display: inline-flex;
   align-items: center;

@@ -24,6 +24,7 @@ const SITE_MODE = document.body.dataset.mode === 'site';
 
   let site = null;
   let returnUrl = null;
+  let unlockScope = '';
   let noun = 'site';
 
   if (SITE_MODE) {
@@ -31,6 +32,8 @@ const SITE_MODE = document.body.dataset.mode === 'site';
     if (!ctx) return;
     ({ site, returnUrl } = ctx);
     if (site.id === BROWSER_PAGES_ID) noun = 'page';
+    if (site.id === TAB_LOCK_ID) noun = 'tab';
+    unlockScope = site.id === TAB_LOCK_ID ? 'This tab stays unlocked until you lock it again.' : `${describeUnlockScope(ctx.settings)}.`;
   }
 
   const { updateAvailable, latestVersion, latestNote } =
@@ -277,8 +280,14 @@ const SITE_MODE = document.body.dataset.mode === 'site';
       <h1 class="title" style="margin-top:8px">Unlocked</h1>
       <p class="subtitle">${SITE_MODE ? `Opening the ${noun}…` : 'Welcome back!'}</p>
     `;
+    if (SITE_MODE && unlockScope) {
+      const scope = document.createElement('p');
+      scope.className = 'unlock-scope';
+      scope.textContent = unlockScope;
+      document.querySelector('.card').appendChild(scope);
+    }
 
-    if (SITE_MODE) setTimeout(() => openReturnUrl(returnUrl), 400);
+    if (SITE_MODE) setTimeout(() => openReturnUrl(returnUrl), unlockScope ? 1200 : 400);
   }
 })();
 
@@ -337,6 +346,20 @@ async function resolveSiteContext() {
   const { lockedSites, siteLockSettings, setupComplete } =
     await chrome.storage.local.get(['lockedSites', 'siteLockSettings', 'setupComplete']);
   const settings = getSiteLockSettings(siteLockSettings);
+
+  const tabLock = await new Promise((resolve) => {
+    chrome.runtime.sendMessage({ action: 'getTabLock' }, (res) => {
+      resolve(!chrome.runtime.lastError && res && res.locked);
+    });
+  });
+  if (tabLock) {
+    const host = normalizeSiteHost(toHttpUrl(returnUrl) || '') || returnUrl;
+    titleEl.textContent = 'Tab Locked';
+    document.getElementById('site-host').textContent = host;
+    document.title = 'Tab locked – TouchLock';
+    return { site: { id: TAB_LOCK_ID, host }, returnUrl, settings };
+  }
+
   const site = findLockEntry(lockedSites || [], returnUrl, settings);
 
   const tabId = await currentTabId();
@@ -354,7 +377,7 @@ async function resolveSiteContext() {
   if (site.id === BROWSER_PAGES_ID) titleEl.textContent = 'Page Locked';
   document.getElementById('site-host').textContent = site.host;
   document.title = `${site.host} is locked – TouchLock`;
-  return { site, returnUrl };
+  return { site, returnUrl, settings };
 }
 
 function base64ToBuffer(base64) {

@@ -13,6 +13,9 @@ const SITE_LOCK_DEFAULTS = {
   browserPages: false
 };
 
+// The lock entry for a tab locked with "Lock this tab".
+const TAB_LOCK_ID = 'tab-lock';
+
 const SITE_RELOCK_MODES = ['tabs-closed', 'each-visit', 'timer', 'browser-lock'];
 const SITE_RELOCK_MINUTES = [5, 15, 30, 60];
 const MAX_LOCKED_SITES = 100;
@@ -206,6 +209,16 @@ function getDuressConfig(raw) {
   if (!(c.mode in DURESS_MODES)) c.mode = 'history-data';
   c.sites = Array.isArray(c.sites) ? c.sites.filter(h => typeof h === 'string') : [];
   return c;
+}
+
+// What an unlock covers under the current re-lock setting.
+function describeUnlockScope(settings) {
+  switch (settings.relockMode) {
+    case 'each-visit':   return 'Unlocked in this tab only';
+    case 'timer':        return `Unlocked in all tabs for ${settings.relockMinutes} min`;
+    case 'browser-lock': return 'Unlocked in all tabs until the browser locks';
+    default:             return 'Unlocked in all tabs until you close them';
+  }
 }
 
 function describeSiteMatch(host, includeSubdomains) {

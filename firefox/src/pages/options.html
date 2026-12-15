@@ -96,6 +96,15 @@
             <span class="nav-label">Duress PIN</span>
             <span class="nav-dot" id="nav-dot-duress"></span>
           </a>
+          <a href="#section-backup" class="nav-link" data-section="section-backup">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"/>
+              <polyline points="1 20 1 14 7 14"/>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+            </svg>
+            <span class="nav-label">Backup &amp; Sync</span>
+          </a>
         </div>
 
         <div class="nav-group">
@@ -558,6 +567,47 @@
         </div>
       </section>
 
+      <!-- ═══════ Backup & Sync ═══════ -->
+      <section class="section" id="section-backup">
+        <div class="section-top">
+          <div class="section-title-row">
+            <div class="section-icon accent-teal">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"/>
+                <polyline points="1 20 1 14 7 14"/>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+              </svg>
+            </div>
+            <div class="section-title-text">
+              <h2>Backup &amp; Sync</h2>
+              <p>Move your locked sites and lock settings to another browser. Your PIN and fingerprint stay here.</p>
+            </div>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="msg" id="backup-msg"></div>
+          <div class="btn-row">
+            <button id="btn-export-settings" class="btn btn-secondary">Export settings</button>
+            <button id="btn-import-settings" class="btn btn-secondary">Import settings</button>
+            <input type="file" id="import-settings-file" accept="application/json,.json" hidden>
+          </div>
+          <div class="sync-teaser" id="sync-teaser">
+            <div class="sync-teaser-head">
+              <span class="sync-teaser-title">Account sign-in is on the way</span>
+              <span class="roadmap-tag pro">Pro</span>
+            </div>
+            <p class="sync-teaser-desc">Sign in to TouchLock to keep your locked sites and settings in sync across browsers. Your PIN, fingerprint and passwords are never synced.</p>
+            <div class="sync-teaser-ask">
+              <span>Would you use this?</span>
+              <button class="sync-answer" data-sync-answer="yes" aria-pressed="false">Yes</button>
+              <button class="sync-answer" data-sync-answer="no" aria-pressed="false">No</button>
+            </div>
+            <p class="sync-thanks" id="sync-thanks" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+
       <!-- ═══════ Feedback ═══════ -->
       <section class="section" id="section-feedback">
         <div class="collapsible-header" id="fr-toggle">
@@ -640,10 +690,10 @@
             <div class="roadmap-item"><span class="roadmap-tag free">Free</span><span>Lock screen clock</span></div>
             <div class="roadmap-item"><span class="roadmap-tag free">Free</span><span>Panic button</span></div>
             <div class="roadmap-item"><span class="roadmap-tag free">Free</span><span>Lock history log</span></div>
-            <div class="roadmap-item"><span class="roadmap-tag free">Free</span><span>Export / import settings</span></div>
             <div class="roadmap-item"><span class="roadmap-tag pro">Pro</span><span>Intruder detection</span></div>
             <div class="roadmap-item"><span class="roadmap-tag pro">Pro</span><span>Stealth mode</span></div>
             <div class="roadmap-item"><span class="roadmap-tag pro">Pro</span><span>Scheduled lock</span></div>
+            <div class="roadmap-item"><span class="roadmap-tag pro">Pro</span><span>Account sign-in &amp; settings sync</span></div>
             <div class="roadmap-item"><span class="roadmap-tag pro">Pro</span><span>Multiple profiles</span></div>
             <div class="roadmap-item"><span class="roadmap-tag pro">Pro</span><span>Unlock notifications</span></div>
             <div class="roadmap-item"><span class="roadmap-tag pro">Pro</span><span>Break timer / focus mode</span></div>
@@ -763,6 +813,7 @@
   <script src="../scripts/reauth.js"></script>
   <script src="../scripts/settings-common.js"></script>
   <script src="../scripts/options.js"></script>
+  <script src="../scripts/backup.js"></script>
   <script src="../scripts/settings-search.js"></script>
 </body>
 </html>

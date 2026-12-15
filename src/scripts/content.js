@@ -213,13 +213,18 @@
       document.addEventListener('DOMContentLoaded', ensureInsert);
     }
 
-    // Hide "Forgot PIN?" if SQ not configured
+    // Hide "Forgot PIN?" if SQ not configured, and biometrics if none are registered
     try {
-      chrome.storage.local.get('securityQuestionsConfigured', (data) => {
-        if (chrome.runtime.lastError) return;
+      chrome.storage.local.get(['securityQuestionsConfigured', 'webauthnRegistered'], (data) => {
+        if (chrome.runtime.lastError || !overlay) return;
         const link = overlay.querySelector('#tl-forgot-link');
         if (!data.securityQuestionsConfigured && link) {
           link.style.display = 'none';
+        }
+        if (!data.webauthnRegistered) {
+          overlay.querySelector('#tl-bio-btn').style.display = 'none';
+          overlay.querySelector('.tl-divider').style.display = 'none';
+          overlay.querySelector('.tl-subtitle').textContent = 'Enter your PIN to unlock';
         }
       });
     } catch (_) {}

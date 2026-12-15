@@ -53,6 +53,13 @@
         "mac": "MacCtrl+L"
       },
       "description": "Lock the browser immediately"
+    },
+    "lock-current-tab": {
+      "suggested_key": {
+        "default": "Alt+Shift+L",
+        "mac": "MacCtrl+Shift+L"
+      },
+      "description": "Lock the current tab"
     }
   }
 }

@@ -10,6 +10,9 @@
    tabs.onUpdated catches navigations the rules can't
    see (back/forward cache, view-source:) and guards
    browser pages, which never hit the network.
+   "Lock this tab" locks one tab, whatever site it
+   shows, until it's unlocked or closed. Nothing is
+   saved to the locked sites list.
    ─────────────────────────────────────────────── */
 
 const SITE_LOCK_URL     = chrome.runtime.getURL('src/pages/site-lock.html');
@@ -17,6 +20,7 @@ const EXTENSION_ORIGIN  = chrome.runtime.getURL('');
 const SITE_RELOCK_ALARM = 'site-relock:';
 const ALLOW_RULE_OFFSET = 100000;
 const TAB_ALLOW_RULE_OFFSET = 200000;
+const TAB_LOCK_RULE_OFFSET = 300000;
 const BROWSER_LOCK_RULE_ID = 1000000;
 const LOCK_PAGE_URL = chrome.runtime.getURL('src/pages/lock.html');
 const GRANT_GRACE_MS    = 5000;
@@ -30,6 +34,7 @@ const BROWSER_PAGES_PASS_MS = 60000;
 const dnr = chrome.declarativeNetRequest || null;
 let memoryGrants = {};
 let memoryTabGrants = {};
+let memoryTabLocks = {};
 let memoryBrowserPagesPass = 0;
 
 // ── Grants (which sites are unlocked right now) ──
@@ -90,6 +95,39 @@ function dropTabGrant(tabId) {
   });
 }
 
+// Locked tabs ("Lock this tab"): tabId → { at }.
+async function readTabLocks() {
+  if (chrome.storage.session) {
+    const { tabLocks } = await chrome.storage.session.get('tabLocks');
+    return tabLocks || {};
+  }
+  return { ...memoryTabLocks };
+}
+
+let tabLockChain = Promise.resolve();
+
+function updateTabLocks(mutate) {
+  const run = tabLockChain.then(async () => {
+    const tabLocks = await readTabLocks();
+    const changed = mutate(tabLocks) === true;
+    if (changed) {
+      if (chrome.storage.session) await chrome.storage.session.set({ tabLocks });
+      else memoryTabLocks = tabLocks;
+    }
+    return changed;
+  });
+  tabLockChain = run.catch(() => false);
+  return run;
+}
+
+function dropTabLock(tabId) {
+  return updateTabLocks((tabLocks) => {
+    if (!(tabId in tabLocks)) return false;
+    delete tabLocks[tabId];
+    return true;
+  });
+}
+
 async function readBrowserPagesPass() {
   if (chrome.storage.session) {
     const { browserPagesPassUntil } = await chrome.storage.session.get('browserPagesPassUntil');
@@ -120,6 +158,7 @@ async function getSiteLockContext() {
     settings: getSiteLockSettings(siteLockSettings),
     grants: await readGrants(),
     tabGrants: await readTabGrants(),
+    tabLocks: await readTabLocks(),
     browserPagesPassUntil: await readBrowserPagesPass()
   };
 }
@@ -243,6 +282,19 @@ async function applySiteRules() {
     addRules: sessionRules
   });
 
+  // A locked tab is sent to the lock page whatever site it opens, ahead of any site unlock.
+  const lockedTabIds = ctx.enabled ? Object.keys(ctx.tabLocks).map(Number) : [];
+  if (lockedTabIds.length) {
+    await dnr.updateSessionRules({
+      addRules: lockedTabIds.map((tabId, i) => ({
+        id: TAB_LOCK_RULE_OFFSET + i,
+        priority: 3,
+        action: { type: 'redirect', redirect: { regexSubstitution: `${SITE_LOCK_URL}#\\0` } },
+        condition: { regexFilter: '^https?://.*$', resourceTypes: ['main_frame'], tabIds: [tabId] }
+      }))
+    });
+  }
+
   if (tabSites.length) {
     try {
       await dnr.updateSessionRules({
@@ -291,7 +343,8 @@ async function enforceSiteLockOnTab(tabId, url, ctx) {
   const target = stripViewSource(url);
   // While the browser is locked, the background holds browser pages itself.
   if (ctx.browserLocked && !toHttpUrl(target)) return;
-  if (!lockedSiteFor(ctx, target, tabId)) return;
+  const tabLocked = ctx.enabled && tabId in ctx.tabLocks && !!toLockableUrl(target);
+  if (!tabLocked && !lockedSiteFor(ctx, target, tabId)) return;
   try {
     await chrome.tabs.update(tabId, { url: `${SITE_LOCK_URL}#${target}` });
   } catch (_) {}
@@ -310,7 +363,7 @@ async function releaseUnlockedWaitingTabs(exceptTabId) {
   const ctx = await getSiteLockContext();
   const tabs = await chrome.tabs.query({});
   for (const tab of tabs) {
-    if (tab.id === exceptTabId) continue;
+    if (tab.id === exceptTabId || tab.id in ctx.tabLocks) continue;
     const returnUrl = waitingReturnUrl(tab.url);
     if (!returnUrl || lockedSiteFor(ctx, returnUrl, tab.id)) continue;
     try { await chrome.tabs.update(tab.id, { url: returnUrl }); } catch (_) {}
@@ -390,7 +443,63 @@ async function revokeSites(siteIds, { relockTabs }) {
   if (relockTabs) await relockOpenTabs();
 }
 
+// Locks one tab ("Lock this tab") and shows the lock page in it.
+async function lockTab(tabId) {
+  const ctx = await getSiteLockContext();
+  if (!ctx.enabled || ctx.browserLocked) return { success: false, error: 'Set up a PIN or biometrics first.' };
+  let tab;
+  try { tab = await chrome.tabs.get(tabId); } catch (_) { return { success: false, error: 'Tab not found.' }; }
+  const url = toLockableUrl(stripViewSource(tab.url || ''));
+  if (!url) return { success: false, error: 'This page can\'t be locked.' };
+
+  await updateTabLocks((tabLocks) => {
+    tabLocks[tabId] = { at: Date.now() };
+    return true;
+  });
+  await dropTabGrant(tabId);
+  await syncSiteRules();
+  try {
+    await chrome.tabs.update(tabId, { url: `${SITE_LOCK_URL}#${url}` });
+  } catch (_) {}
+  return { success: true };
+}
+
+async function lockActiveTab() {
+  const win = await chrome.windows.getLastFocused({ windowTypes: ['normal'] }).catch(() => null);
+  if (!win) return { success: false };
+  const [tab] = await chrome.tabs.query({ active: true, windowId: win.id });
+  return tab ? lockTab(tab.id) : { success: false };
+}
+
+// Unlocks a saved site from the settings page, where there's no lock page tab.
+// In "each visit" mode only the tabs waiting on the site open.
+async function unlockSiteEverywhere(siteId) {
+  const ctx = await getSiteLockContext();
+  if (!ctx.enabled || !lockEntryIds(ctx).includes(siteId)) return { success: false };
+  if (isEachVisit(ctx)) {
+    const tabs = await chrome.tabs.query({});
+    await grantTabs(tabs
+      .filter(tab => !(tab.id in ctx.tabLocks))
+      .map(tab => [tab.id, lockEntryFor(ctx, waitingReturnUrl(tab.url))])
+      .filter(([, entry]) => entry && entry.id === siteId)
+      .map(([tabId]) => [tabId, siteId]));
+  } else {
+    await grantSites([siteId]);
+  }
+  await releaseUnlockedWaitingTabs();
+  return { success: true };
+}
+
 async function unlockSite(siteId, tabId) {
+  if (siteId === TAB_LOCK_ID) {
+    if (await dropTabLock(tabId)) await syncSiteRules();
+    // One unlock is enough: a saved locked site the tab was showing opens too.
+    let tab = null;
+    try { tab = await chrome.tabs.get(tabId); } catch (_) {}
+    const entry = tab && lockEntryFor(await getSiteLockContext(), waitingReturnUrl(tab.url));
+    if (entry) await unlockSite(entry.id, tabId);
+    return;
+  }
   const ctx = await getSiteLockContext();
   if (isEachVisit(ctx)) {
     // Only this tab opens; other tabs on the site keep asking.
@@ -548,6 +657,27 @@ async function handleSiteLockMessage(msg, sender, checkPin, checkUnlockPin) {
       await revokeSites([msg.siteId], { relockTabs: true });
       return { success: true };
 
+    // The settings page confirms the PIN or fingerprint itself before sending this.
+    case 'unlockSiteFromSettings': {
+      if (!isFromExtensionPage(sender) || isFromSiteLockPage(sender)) return { success: false, error: 'Not allowed.' };
+      const result = await unlockSiteEverywhere(msg.siteId);
+      if (result.success) telemetryTrack('site_unlocked', { method: 'settings', target: 'site' });
+      return result;
+    }
+
+    case 'lockTab': {
+      if (!isFromExtensionPage(sender) || typeof msg.tabId !== 'number') return { success: false, error: 'Not allowed.' };
+      const result = await lockTab(msg.tabId);
+      if (result.success) telemetryTrack('tab_locked', { from: 'popup' });
+      return result;
+    }
+
+    case 'getTabLock': {
+      if (!isFromSiteLockPage(sender) || !sender.tab) return { locked: false };
+      const ctx = await getSiteLockContext();
+      return { locked: ctx.enabled && sender.tab.id in ctx.tabLocks };
+    }
+
     // With a tabId, only unlocks that apply to that tab are returned.
     case 'getSiteGrants': {
       if (!isFromExtensionPage(sender)) return { grants: {} };
@@ -613,6 +743,8 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
 });
 
 chrome.tabs.onRemoved.addListener(async (tabId) => {
-  if (await dropTabGrant(tabId)) syncSiteRules();
+  const grantDropped = await dropTabGrant(tabId);
+  const lockDropped = await dropTabLock(tabId);
+  if (grantDropped || lockDropped) syncSiteRules();
   schedulePrune();
 });

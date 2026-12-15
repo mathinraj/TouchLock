@@ -218,6 +218,17 @@ async function init() {
   if (bioUnavailable) {
     btnRegBio.disabled = true;
     showMsg(bioMsg, bioUnavailable, 'error');
+  } else {
+    showNoBiometricsHelp();
+  }
+
+  // Devices without a fingerprint reader or Windows Hello learn up front that the PIN is enough.
+  async function showNoBiometricsHelp() {
+    const { webauthnRegistered } = await chrome.storage.local.get('webauthnRegistered');
+    if (webauthnRegistered) return;
+    const available = window.PublicKeyCredential &&
+      await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => false);
+    if (!available) showMsg(bioMsg, noBiometricsHelp(), 'info');
   }
 
   btnRegBio.addEventListener('click', async () => {
@@ -231,9 +242,10 @@ async function init() {
       return;
     }
 
-    const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+    const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => false);
     if (!available) {
-      showMsg(bioMsg, 'No platform authenticator found (Touch ID / Windows Hello).', 'error');
+      telemetryTrack('biometric_unavailable');
+      showMsg(bioMsg, noBiometricsHelp(), 'error');
       return;
     }
 
@@ -287,15 +299,29 @@ async function init() {
       await refreshStatus();
     } catch (err) {
       telemetryBiometricFailure(err, 'register');
-      if (err.name === 'NotAllowedError') {
-        showMsg(bioMsg, 'Registration cancelled or timed out.', 'error');
-      } else if (err.name === 'SecurityError' && WEBAUTHN_NEEDS_HOST_ACCESS) {
-        showMsg(bioMsg, `Registration was blocked. Allow TouchLock to access websites (Add-ons → TouchLock → Permissions), then try again.`, 'error');
-      } else {
-        showMsg(bioMsg, `Registration failed: ${err.message}`, 'error');
-      }
+      showMsg(bioMsg, registrationErrorMessage(err), 'error');
     }
   });
+
+  function registrationErrorMessage(err) {
+    const pinNote = 'You can keep using your PIN in the meantime.';
+    switch (err && err.name) {
+      case 'NotAllowedError':
+        return `Registration was cancelled or timed out. If no fingerprint prompt appeared, check that ${platformAuthName()} is set up in your system settings, then try again.`;
+      case 'InvalidStateError':
+        return `This device already has a TouchLock credential. Remove old TouchLock passkeys from your system settings, then try again. ${pinNote}`;
+      case 'NotSupportedError':
+        return `This device's fingerprint reader doesn't support what TouchLock needs. ${pinNote}`;
+      case 'AbortError':
+        return 'Registration was interrupted. Try again.';
+      case 'SecurityError':
+        return WEBAUTHN_NEEDS_HOST_ACCESS
+          ? 'Registration was blocked. Allow TouchLock to access websites (Add-ons → TouchLock → Permissions), then try again.'
+          : `Your browser blocked fingerprint registration for extensions. Update your browser and try again. ${pinNote}`;
+      default:
+        return `Registration failed (${(err && err.message) || 'unknown error'}). ${pinNote}`;
+    }
+  }
 
   // ── Remove Biometric ─────────────────────────
 
@@ -678,6 +704,28 @@ async function init() {
 }
 
 // ── Utility functions ─────────────────────────
+
+function platformAuthName() {
+  const ua = navigator.userAgent;
+  if (/Windows/.test(ua)) return 'Windows Hello';
+  if (/Mac OS X|Macintosh/.test(ua)) return 'Touch ID';
+  return 'fingerprint unlock';
+}
+
+function noBiometricsHelp() {
+  const ua = navigator.userAgent;
+  const pinNote = 'Until then, your TouchLock PIN locks and unlocks the browser just as well.';
+  if (/Windows/.test(ua)) {
+    return `Windows Hello isn't set up on this PC. It works without a fingerprint reader too: set up a Windows PIN or face sign-in in Windows Settings › Accounts › Sign-in options, then reload this page. ${pinNote}`;
+  }
+  if (/Mac OS X|Macintosh/.test(ua)) {
+    return `Touch ID isn't available. If this Mac has Touch ID, add a fingerprint in System Settings › Touch ID & Password, then reload this page. ${pinNote}`;
+  }
+  if (/CrOS/.test(ua)) {
+    return `No fingerprint unlock found. Set it up in ChromeOS Settings › Security and privacy › Lock screen, then reload this page. ${pinNote}`;
+  }
+  return 'This device has no fingerprint reader your browser can use. Your TouchLock PIN locks and unlocks the browser just as well.';
+}
 
 function getRpId() {
   return WEBAUTHN_RP_ID;

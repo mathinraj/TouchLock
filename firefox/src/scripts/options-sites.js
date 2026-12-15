@@ -21,7 +21,7 @@ async function initLockedSites() {
   const toggleSub     = document.getElementById('toggle-site-subdomains');
   const toggleSep     = document.getElementById('toggle-site-separate');
   const toggleBrowser = document.getElementById('toggle-browser-pages');
-  const eachVisitHint = document.getElementById('relock-each-visit-hint');
+  const relockHint    = document.getElementById('relock-hint');
 
   if (!input) return;
 
@@ -78,7 +78,7 @@ async function initLockedSites() {
     empty.classList.toggle('hidden', sites.length > 0);
 
     relockSelect.value = encodeRelock(settings);
-    eachVisitHint.classList.toggle('hidden', settings.relockMode !== 'each-visit');
+    relockHint.textContent = RELOCK_HINTS[settings.relockMode] || '';
     toggleSub.checked = settings.includeSubdomains;
     toggleSep.checked = settings.separateUnlock;
     toggleBrowser.checked = settings.browserPages;
@@ -122,13 +122,20 @@ async function initLockedSites() {
         chrome.runtime.sendMessage({ action: 'relockSite', siteId: site.id }, () => load());
       });
       li.appendChild(relock);
+    } else if (enabled) {
+      const unlock = document.createElement('button');
+      unlock.className = 'site-btn';
+      unlock.textContent = 'Unlock';
+      unlock.title = `Unlock ${site.host} without removing it`;
+      unlock.addEventListener('click', () => unlockSite(site));
+      li.appendChild(unlock);
     }
 
     const remove = document.createElement('button');
     remove.className = 'site-btn site-btn--remove';
-    remove.setAttribute('aria-label', `Remove ${site.host}`);
-    remove.title = 'Remove';
-    remove.textContent = '✕';
+    remove.setAttribute('aria-label', `Remove ${site.host} from locked sites`);
+    remove.title = 'Stop locking this site';
+    remove.textContent = 'Remove';
     remove.addEventListener('click', () => removeSite(site));
     li.appendChild(remove);
 
@@ -171,6 +178,20 @@ async function initLockedSites() {
     showMsg(msg, `${host} is now locked. Any open tabs on it were locked too.`, 'success');
   }
 
+  async function unlockSite(site) {
+    if (!(await requireAuth(`Unlocking ${site.host}`))) return;
+    chrome.runtime.sendMessage({ action: 'unlockSiteFromSettings', siteId: site.id }, async (res) => {
+      if (chrome.runtime.lastError || !res || !res.success) {
+        showMsg(msg, `Could not unlock ${site.host}. Try again.`, 'error');
+        return;
+      }
+      showMsg(msg, settings.relockMode === 'each-visit'
+        ? `Tabs waiting on ${site.host} are open now. New visits still ask for your PIN.`
+        : `${site.host}: ${describeUnlockScope(settings).toLowerCase()}.`, 'success');
+      await load();
+    });
+  }
+
   async function removeSite(site) {
     if (!(await requireAuth(`Removing ${site.host} from locked sites`))) return;
     const { lockedSites } = await chrome.storage.local.get('lockedSites');
@@ -193,6 +214,13 @@ async function initLockedSites() {
       : 'Locked-site settings saved.', 'success');
   }
 }
+
+const RELOCK_HINTS = {
+  'tabs-closed':  'Unlocking a site opens it in every tab, including new ones, until you close all its tabs. To be asked in each tab, choose "Every time I open or reload it".',
+  'each-visit':   'Unlocking opens the site in that tab only. Reloading it, opening it in another tab, or coming back to it later asks again. Links inside the site stay open.',
+  'timer':        'Unlocking a site opens it in every tab, including new ones, until the time runs out.',
+  'browser-lock': 'Unlocking a site opens it in every tab, including new ones, until the browser locks or restarts.'
+};
 
 function encodeRelock(settings) {
   return settings.relockMode === 'timer' ? `timer-${settings.relockMinutes}` : settings.relockMode;

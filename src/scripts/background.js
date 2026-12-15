@@ -812,10 +812,14 @@ chrome.storage.onChanged.addListener((changes, area) => {
 // ── Keyboard shortcut (quick lock) ───────────
 
 chrome.commands.onCommand.addListener(async (command) => {
-  if (command !== 'lock-browser') return;
   if (!(await isSetupComplete())) return;
   if (await getIsLocked()) return;
-  await lockBrowser('shortcut');
+  if (command === 'lock-browser') {
+    await lockBrowser('shortcut');
+  } else if (command === 'lock-current-tab') {
+    const result = await lockActiveTab();
+    if (result.success) telemetryTrack('tab_locked', { from: 'shortcut' });
+  }
 });
 
 // ── Tab guards (profile-level lock) ─────────────

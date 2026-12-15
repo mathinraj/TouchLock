@@ -923,6 +923,7 @@ body {
 
 .msg.success { color: #34d399; }
 .msg.error   { color: #f87171; }
+.msg.info    { color: rgba(255, 255, 255, 0.6); line-height: 1.5; }
 
 /* ── Toggle switches ───────────────────────── */
 
@@ -1668,6 +1669,71 @@ body {
   background: rgba(245, 158, 11, 0.1);
   color: #fbbf24;
 }
+
+/* ── Account sign-in teaser ────────────────── */
+
+.sync-teaser {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.sync-teaser-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.sync-teaser-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sync-teaser-desc {
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.sync-teaser-ask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.sync-answer {
+  padding: 4px 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: rgba(255, 255, 255, 0.75);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sync-answer:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+
+.sync-answer[aria-pressed="true"] {
+  background: rgba(52, 211, 153, 0.12);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: #34d399;
+}
+
+.sync-thanks {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #34d399;
+}
+
+.sync-thanks:empty { display: none; }
 
 /* ── Support strip ─────────────────────────── */
 
