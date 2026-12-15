@@ -9,6 +9,9 @@ Key facts:
 - While locked, websites and browser pages (history, downloads, bookmarks, settings) are held at the lock screen until the user unlocks.
 - Lock specific sites (PRO): a locked site asks for a fingerprint or PIN even while the browser is unlocked. It locks again when you leave it, after 5 to 60 minutes, or when the browser locks. Subdomains can be included.
 - Duress PIN (PRO, new in 1.6): a second PIN that unlocks as normal but first erases the history, cookies and site data of chosen sites, or all browsing data.
+- Lock this tab (new in 1.9): locks only the current tab, whatever site it opens, until it is unlocked or closed. From the toolbar popup or Alt+Shift+L (Ctrl+Shift+L on Mac).
+- Settings can be exported to a file and imported in another browser (new in 1.9). The PIN, fingerprint, recovery answers and duress PIN are never included. Account sign-in with settings sync is planned but not available yet.
+- Without a fingerprint reader, Windows Hello still works with a Windows PIN, and the TouchLock PIN works on its own.
 - Settings has a search box that jumps to any option.
 - PIN recovery by answering 2 of 3 security questions. Changing sensitive settings requires the PIN or fingerprint.
 - The PIN and security answers are hashed with SHA-256 and a random salt. Biometrics use WebAuthn platform authenticators, so fingerprints never reach the extension.

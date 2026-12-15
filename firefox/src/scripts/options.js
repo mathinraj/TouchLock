@@ -950,7 +950,7 @@ setStatus = function(el, text, color) {
     {
       target: '#section-sites',
       title: '🌐 Lock Specific Sites',
-      desc: 'Keep sensitive sites like banking or email locked even after you unlock the browser. Open "Manage locked sites" to add one (or use "Lock this site" in the toolbar popup), and choose when an unlocked site locks again.'
+      desc: 'Keep sensitive sites like banking or email locked even after you unlock the browser. Open "Manage locked sites" to add one (or use "Add to locked sites" in the toolbar popup), and choose when an unlocked site locks again.'
     },
     {
       target: '#section-duress',

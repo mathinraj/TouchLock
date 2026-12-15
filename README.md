@@ -6,7 +6,7 @@
 
 **Lock your browser — or just your bank and email sites — with Touch ID, Windows Hello, or a PIN.**
 
-![Version](https://img.shields.io/badge/version-1.8.2-6366f1)
+![Version](https://img.shields.io/badge/version-1.9.0-6366f1)
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-22c55e)
 ![Chrome](https://img.shields.io/badge/Chrome-110%2B-4285F4?logo=googlechrome&logoColor=white)
 ![Edge](https://img.shields.io/badge/Edge-110%2B-0078D7?logo=microsoftedge&logoColor=white)
@@ -33,13 +33,15 @@ Shared computers, open laptops, curious coworkers. TouchLock puts a real lock sc
 - Locks automatically on startup and, optionally, after 1 minute to 1 hour of inactivity, or any custom time up to 4 hours
 - Idle lock waits while you watch a video (on any site, only the sites you choose, or every site except the ones you list), with an optional safety limit; pause it for an hour from the toolbar popup
 - Lock instantly from the toolbar or with <kbd>Alt</kbd>+<kbd>L</kbd> (customizable; <kbd>Ctrl</kbd>+<kbd>L</kbd> on Mac)
+- Lock just the current tab from the toolbar popup or with <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> on Mac), until you unlock or close it
 - Optional fullscreen mode hides the address bar and tabs while locked
 - Nothing opens while locked: websites and browser pages are held at the lock screen until you unlock
 
 **Lock specific sites** <sup>PRO</sup>
 - Keep sites like your bank or email locked even after unlocking the browser
-- Add sites in **Settings → Manage locked sites**, or click **Lock this site** in the toolbar popup
+- Add sites in **Settings → Manage locked sites**, or choose **Add to locked sites** under the ▾ in the toolbar popup
 - Choose when a site locks again: when you leave it (default), every time you open or reload it, after 5–60 minutes, or when the browser locks
+- Unlock or remove a locked site from **Settings → Manage locked sites**
 - Optionally include subdomains — locking `google.com` also covers `mail.google.com`
 - Optionally lock the browser's own Extensions, Settings and Passwords pages, so nobody can turn TouchLock off there
 
@@ -53,6 +55,7 @@ Shared computers, open laptops, curious coworkers. TouchLock puts a real lock sc
 - Changing your PIN, biometrics, recovery questions, locked sites, or duress PIN requires your PIN or fingerprint
 - Forgot your PIN? Answer 2 of your 3 security questions to reset it
 - Search Settings to jump straight to any option (press <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd>)
+- Export your locked sites and lock settings to a file and import them in another browser (your PIN and fingerprint stay put)
 - A guided tour walks you through every setting on first install
 
 ## Getting Started
@@ -60,7 +63,7 @@ Shared computers, open laptops, curious coworkers. TouchLock puts a real lock sc
 1. **Install** TouchLock from your browser's store (links above). Settings opens automatically.
 2. **Set a PIN** (4–10 digits).
 3. **Add 3 security questions** so you can reset a forgotten PIN.
-4. **Register biometrics** *(recommended)* — Touch ID or Windows Hello.
+4. **Register biometrics** *(recommended)* — Touch ID or Windows Hello. No fingerprint reader? Windows Hello also works with a Windows PIN, or just use your TouchLock PIN.
 5. *(Optional)* **Lock specific sites** in **Settings → Lock Specific Sites**.
 6. *(Optional)* **Set a duress PIN** in **Settings → Duress PIN**, for when someone forces you to unlock.
 
@@ -115,6 +118,12 @@ To run TouchLock from source:
 <summary><strong>Version history</strong></summary>
 
 Full release notes: [touchlock.vercel.app/changelog.html](https://touchlock.vercel.app/changelog.html) · [GitHub Releases](https://github.com/mathinraj/TouchLock/releases)
+
+**v1.9.0**
+- Lock just the current tab from the popup or with Alt+Shift+L (Ctrl+Shift+L on Mac)
+- Export and import settings in Settings → Backup & Sync
+- Unlock locked sites from Settings, with a clear note of what each unlock covers (PRO)
+- Help for PCs without a fingerprint reader, and clearer fingerprint registration errors
 
 **v1.8.2**
 - The lock screen comes back even if a tab is being dragged

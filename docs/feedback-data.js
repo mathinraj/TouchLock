@@ -14,6 +14,79 @@
 const FEEDBACK_ITEMS = [
   {
     type: 'feature',
+    title: 'Keyboard shortcut to lock the current tab',
+    feedback: 'Is it possible to create an extension shortcut for locking the current tab, just like there is already a shortcut for locking the browser itself (that includes all the current tabs)?',
+    source: 'Store review',
+    reportedOn: '2026-12-15',
+    status: 'rolling-out',
+    resolution: 'Added "Lock this tab": press Alt+Shift+L (Ctrl+Shift+L on Mac) or click Lock tab in the toolbar popup. Only that tab locks, whatever site it opens, until you unlock it or close it. The ▾ next to the button also offers "Add to locked sites".',
+    version: '1.9.0',
+    resolvedOn: '2026-12-15'
+  },
+  {
+    type: 'feature',
+    title: 'Unlock sites from the Manage Locked Sites page',
+    feedback: 'On Manage Locked Sites, I wish that there could be an option to unlock sites on that page.',
+    source: 'Store review',
+    reportedOn: '2026-12-15',
+    status: 'rolling-out',
+    resolution: 'Each locked site now has an Unlock button, which asks for your PIN or fingerprint first. The ✕ button is now labelled Remove, for when you want to stop locking a site.',
+    version: '1.9.0',
+    resolvedOn: '2026-12-15'
+  },
+  {
+    type: 'improvement',
+    title: 'A site unlocked in one tab opens in new tabs too',
+    feedback: 'I tested it: I opened the site in a tab, then opened a new tab and it isn\'t locked in the new tab.',
+    source: 'Store review',
+    reportedOn: '2026-12-15',
+    status: 'rolling-out',
+    resolution: 'By default an unlocked site stays open in every tab until you close them, which wasn\'t clear. TouchLock now says what each unlock covers, in the popup and on the lock page, and Lock Specific Sites points to "Every time I open or reload it" for asking in each tab.',
+    version: '1.9.0',
+    resolvedOn: '2026-12-15'
+  },
+  {
+    type: 'improvement',
+    title: 'Guidance for PCs without a fingerprint reader',
+    feedback: 'This PC doesn\'t have a fingerprint sensor. I use this extension on another PC.',
+    source: 'Store review',
+    reportedOn: '2026-12-15',
+    status: 'rolling-out',
+    resolution: 'Settings now explains up front that Windows Hello also works with a Windows PIN or face sign-in, and that the TouchLock PIN works on its own. The setup page marks fingerprint as optional, and the in-page lock screen hides the biometrics button when none is registered.',
+    version: '1.9.0',
+    resolvedOn: '2026-12-15'
+  },
+  {
+    type: 'bug',
+    title: 'Can\'t register an authenticator',
+    feedback: 'I can\'t register an authenticator.',
+    source: 'Store review',
+    reportedOn: '2026-12-15',
+    status: 'rolling-out',
+    resolution: 'Registration errors now say what went wrong and what to try, such as Windows Hello not being set up or the prompt being cancelled, instead of a raw error. Still stuck? Tell us your browser and operating system on this page.',
+    version: '1.9.0',
+    resolvedOn: '2026-12-15'
+  },
+  {
+    type: 'feature',
+    title: 'TouchLock account to sync settings across browsers',
+    feedback: 'Creation of a TouchLock account, with premium users able to sync settings across different browsers by signing in.',
+    source: 'Store review',
+    reportedOn: '2026-12-15',
+    status: 'in-progress',
+    resolution: 'First step in v1.9.0: export your locked sites and lock settings to a file and import them in another browser (Settings → Backup & Sync). Account sign-in with sync is being planned; vote for it in the same section. Your PIN and fingerprint will never be synced.'
+  },
+  {
+    type: 'bug',
+    title: 'Locking a site in a Vivaldi pinned tab opens a new tab',
+    feedback: 'I use pinned tabs in Vivaldi, and when I lock a site that is in a pinned tab, a new tab opens to show the lock instead of showing it in the pinned tab.',
+    source: 'Store review',
+    browser: 'Vivaldi',
+    reportedOn: '2026-12-15',
+    status: 'in-progress'
+  },
+  {
+    type: 'feature',
     title: 'Lock a site again every time the page reloads',
     feedback: 'Lock a specific site every time you reload the page.',
     source: 'User request',

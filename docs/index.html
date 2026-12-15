@@ -64,7 +64,7 @@
       "price": "0",
       "priceCurrency": "USD"
     },
-    "softwareVersion": "1.8.2",
+    "softwareVersion": "1.9.0",
     "author": {
       "@type": "Person",
       "name": "Mathinraj",
@@ -81,6 +81,7 @@
       "Biometric unlock with Touch ID and Windows Hello",
       "4–10 digit PIN with SHA-256 hashing and strength indicator",
       "Keyboard shortcut to lock instantly (customizable)",
+      "Lock a single tab from the toolbar or with a shortcut",
       "Profile-level browser lock",
       "Lock specific sites like banking or email, even while the browser is unlocked",
       "Auto-lock on startup and idle, pausing while you watch videos",
@@ -88,7 +89,8 @@
       "Fullscreen lock screen",
       "Tab guard protection",
       "PIN-protected settings changes",
-      "PIN recovery via security questions"
+      "PIN recovery via security questions",
+      "Export and import settings between browsers"
     ],
     "browserRequirements": "Chromium 110+ or Firefox 115+ (Manifest V3)"
   }
@@ -356,7 +358,7 @@
         <div class="sites__copy sc-stack" data-sc-in data-sc-stagger="70">
           <h2 id="sites-title" class="h2">Lock your bank. Leave the rest open.</h2>
           <p class="body">Some sites deserve a second door. A locked site asks for your fingerprint or PIN before it opens, even while the rest of the browser is unlocked.</p>
-          <p class="body">Add one in Settings, or open the site and click <b>Lock this site</b> in the toolbar popup.</p>
+          <p class="body">Add one in Settings, or open the site and choose <b>Add to locked sites</b> in the toolbar popup. Need it for a moment only? <b>Lock tab</b> locks just the tab you're on.</p>
         </div>
       </div>
     </section>
@@ -479,6 +481,8 @@
         </div>
         <ul class="list" data-sc-in data-sc-stagger="45">
           <li><i class="fa-solid fa-keyboard" aria-hidden="true"></i><div><b>Lock instantly</b><span><kbd>Alt</kbd><kbd>L</kbd> anywhere, <kbd>Ctrl</kbd><kbd>L</kbd> on Mac. You can change it.</span></div></li>
+          <li><i class="fa-solid fa-table-columns" aria-hidden="true"></i><div><b>Lock just one tab</b><span>From the toolbar popup, or <kbd>Alt</kbd><kbd>Shift</kbd><kbd>L</kbd>. It stays locked until you unlock or close it.</span></div></li>
+          <li><i class="fa-solid fa-file-export" aria-hidden="true"></i><div><b>Take your settings along</b><span>Export locked sites and lock settings, import them in another browser. Your PIN stays put.</span></div></li>
           <li><i class="fa-solid fa-expand" aria-hidden="true"></i><div><b>Fullscreen lock</b><span>Optionally hides the address bar and tabs while locked.</span></div></li>
           <li><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i><div><b>Ask for the PIN every few hours <span class="tag">PRO</span></b><span>Every 1 to 24 hours, even if you usually use your fingerprint.</span></div></li>
           <li><i class="fa-solid fa-key" aria-hidden="true"></i><div><b>Forgot your PIN?</b><span>Answer 2 of your 3 security questions to set a new one.</span></div></li>
@@ -492,11 +496,11 @@
         <ul class="roadmap__list">
           <li>Lock screen clock</li>
           <li>Panic button</li>
-          <li>Export and import</li>
           <li>Lock history log</li>
           <li>Intruder photo <span class="tag">PRO</span></li>
           <li>Stealth mode <span class="tag">PRO</span></li>
           <li>Scheduled lock <span class="tag">PRO</span></li>
+          <li>Account sign-in &amp; sync <span class="tag">PRO</span></li>
           <li>Multiple profiles <span class="tag">PRO</span></li>
           <li>Unlock notifications <span class="tag">PRO</span></li>
           <li>Focus timer <span class="tag">PRO</span></li>
