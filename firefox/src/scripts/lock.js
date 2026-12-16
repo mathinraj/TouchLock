@@ -328,17 +328,21 @@ const SITE_MODE = document.body.dataset.mode === 'site';
     setTimeout(() => errorEl.classList.remove('visible'), 3000);
   }
 
+  // A short pop-and-tick (~450 ms). The background waits that long before closing this tab.
   function showSuccess() {
-    document.querySelector('.card').innerHTML = `
-      <div class="icon" style="background:linear-gradient(135deg,#34d399,#059669)">
+    const card = document.querySelector('.card');
+    card.classList.add('card--unlocked');
+    card.innerHTML = `
+      <div class="icon unlock-check">
         <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#fff"
-             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="20 6 9 17 4 12"/>
+             stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline class="unlock-check-path" points="4 12 9 17 20 6"/>
         </svg>
       </div>
-      <h1 class="title" style="margin-top:8px">Unlocked</h1>
-      <p class="subtitle">${SITE_MODE ? `Opening the ${noun}…` : 'Welcome back!'}</p>
+      <h1 class="title unlock-title">Unlocked</h1>
+      <p class="subtitle unlock-title">${SITE_MODE ? `Opening the ${noun}…` : 'Welcome back!'}</p>
     `;
+    if (!SITE_MODE) document.querySelector('.lock-screen').classList.add('lock-screen--leaving');
     if (SITE_MODE && unlockScope) {
       const scope = document.createElement('p');
       scope.className = 'unlock-scope';

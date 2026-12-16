@@ -116,12 +116,26 @@ async function lockBrowser(reason = 'manual') {
   }
 }
 
+// The lock screen plays a short "Unlocked" animation; its tab closes after this long.
+const UNLOCK_ANIMATION_MS = 450;
+
+// Unlocks right away and returns, so the lock screen hears "success" in time to animate.
+// Closing the lock tabs and the rest of the cleanup follow once the animation is done.
 async function unlockBrowser() {
   await chrome.storage.local.set({ isLocked: false });
   await setBrowserLockRule(false);
 
   const { unlockCount } = await chrome.storage.local.get('unlockCount');
   await chrome.storage.local.set({ unlockCount: (unlockCount || 0) + 1 });
+
+  setTimeout(() => {
+    finishUnlock().catch(err => telemetryCaptureError(err, { area: 'unlock' }));
+  }, UNLOCK_ANIMATION_MS);
+}
+
+async function finishUnlock() {
+  // Locked again during the animation: the new lock tabs must stay.
+  if (await getIsLocked()) return;
 
   await restoreLockFullscreen();
 
