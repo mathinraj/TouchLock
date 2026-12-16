@@ -63,7 +63,9 @@ async function authenticate() {
     }
   } catch (err) {
     telemetryBiometricFailure(err, 'auth_window');
-    if (err.name === 'NotAllowedError') {
+    if (isWebAuthnBusy(err)) {
+      fail(WEBAUTHN_BUSY_MESSAGE);
+    } else if (err.name === 'NotAllowedError') {
       fail('Verification cancelled or timed out.');
     } else {
       fail(`Authentication failed: ${err.message}`);

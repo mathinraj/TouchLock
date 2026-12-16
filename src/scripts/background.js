@@ -1001,13 +1001,21 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       }
 
       case 'openBiometricAuth': {
-        chrome.windows.create({
-          url: chrome.runtime.getURL('src/pages/auth.html'),
-          type: 'popup',
-          width: 420,
-          height: 380,
-          focused: true
-        }).catch(err => telemetryCaptureError(err, { area: 'auth-window' }));
+        // A second window would start a second fingerprint prompt, which the browser rejects.
+        const authUrl = chrome.runtime.getURL('src/pages/auth.html');
+        const tabs = await chrome.tabs.query({}).catch(() => []);
+        const open = tabs.find(t => (t.url || t.pendingUrl || '').startsWith(authUrl));
+        if (open) {
+          chrome.windows.update(open.windowId, { focused: true }).catch(() => {});
+        } else {
+          chrome.windows.create({
+            url: authUrl,
+            type: 'popup',
+            width: 420,
+            height: 380,
+            focused: true
+          }).catch(err => telemetryCaptureError(err, { area: 'auth-window' }));
+        }
         sendResponse({ success: true });
         break;
       }

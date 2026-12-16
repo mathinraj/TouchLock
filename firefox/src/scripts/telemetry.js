@@ -202,6 +202,9 @@ async function telemetryCaptureError(error, { area = 'unhandled', level = 'error
     const type = String((errorLike && error.name) || 'Error').slice(0, 80);
     const value = telemetryScrub(errorLike ? error.message : typeof error === 'string' ? error : 'Non-error rejection');
     if (/^Script error\.?$/.test(value)) return;
+    // The browser couldn't open its own storage files (another process holds the profile's
+    // LOCK file, often antivirus or sync software). Nothing TouchLock can fix, so not reported.
+    if (/\bLockFile\b|IO error: .*\/LOCK\b/.test(value)) return;
     const frames = telemetryFrames(errorLike ? error.stack : '');
     const top = frames[frames.length - 1];
     const fingerprint = [area, type, value, top && top.filename, top && top.lineno].join('|');
@@ -245,11 +248,24 @@ async function telemetryCaptureError(error, { area = 'unhandled', level = 'error
   } catch (_) {}
 }
 
-// WebAuthn reports NotAllowedError for a cancel or timeout, so only other errors are real failures.
+// Only one fingerprint prompt can be open at a time in the whole browser, for example
+// when two windows each show the lock screen. A second request then fails with this.
+function isWebAuthnBusy(err) {
+  return !!err && /request is already pending/i.test(String(err.message || ''));
+}
+
+const WEBAUTHN_BUSY_MESSAGE = 'Another fingerprint prompt is already open. Finish or cancel it, then try again.';
+
+// WebAuthn reports NotAllowedError for a cancel or timeout, and a busy error while another
+// prompt is open, so only other errors are real failures.
 function telemetryBiometricFailure(err, flow) {
   const name = (err && err.name) || 'Error';
   if (name === 'NotAllowedError') {
     telemetryTrack('biometric_cancelled', { flow });
+    return;
+  }
+  if (isWebAuthnBusy(err)) {
+    telemetryTrack('biometric_busy', { flow });
     return;
   }
   telemetryTrack('biometric_failed', { flow, error: name });

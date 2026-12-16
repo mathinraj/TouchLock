@@ -252,6 +252,9 @@ async function init() {
     }
 
     if (!(await requireAuth('Registering a biometric credential', { critical: true }))) return;
+    // A second click while the prompt is open would fail with "A request is already pending."
+    if (btnRegBio.disabled) return;
+    btnRegBio.disabled = true;
 
     try {
       showMsg(bioMsg, 'Waiting for biometric verification…' + WEBAUTHN_PROMPT_HINT, 'success');
@@ -302,11 +305,14 @@ async function init() {
     } catch (err) {
       telemetryBiometricFailure(err, 'register');
       showMsg(bioMsg, registrationErrorMessage(err), 'error');
+    } finally {
+      btnRegBio.disabled = false;
     }
   });
 
   function registrationErrorMessage(err) {
     const pinNote = 'You can keep using your PIN in the meantime.';
+    if (isWebAuthnBusy(err)) return WEBAUTHN_BUSY_MESSAGE;
     switch (err && err.name) {
       case 'NotAllowedError':
         return `Registration was cancelled or timed out. If no fingerprint prompt appeared, check that ${platformAuthName()} is set up in your system settings, then try again.`;

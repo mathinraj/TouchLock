@@ -142,7 +142,9 @@ function showReauthDialog(reason, { hasPin, pinLength, credentialId }) {
         }
       } catch (err) {
         telemetryBiometricFailure(err, 'confirm');
-        fail(err.name === 'NotAllowedError' ? 'Verification cancelled or timed out.' : 'Biometric verification failed.');
+        fail(isWebAuthnBusy(err) ? WEBAUTHN_BUSY_MESSAGE
+          : err.name === 'NotAllowedError' ? 'Verification cancelled or timed out.'
+          : 'Biometric verification failed.');
       } finally {
         bioPending = false;
       }

@@ -237,8 +237,10 @@ const SITE_MODE = document.body.dataset.mode === 'site';
       }
     } catch (err) {
       const userCancelled = err.name === 'NotAllowedError';
+      const busy = isWebAuthnBusy(err);
 
-      if (isAutoTrigger && !userCancelled && retryCount < MAX_AUTO_RETRIES) {
+      // Retrying while another prompt is open only fails again.
+      if (isAutoTrigger && !userCancelled && !busy && retryCount < MAX_AUTO_RETRIES) {
         setTimeout(() => triggerBiometrics(true, retryCount + 1), 800);
         return;
       }
@@ -251,8 +253,8 @@ const SITE_MODE = document.body.dataset.mode === 'site';
         pinInput.focus();
       } else {
         showError(
-          userCancelled
-            ? 'Verification cancelled or timed out.'
+          busy ? WEBAUTHN_BUSY_MESSAGE
+            : userCancelled ? 'Verification cancelled or timed out.'
             : `Authentication failed: ${err.message}`
         );
       }
