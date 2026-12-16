@@ -6,7 +6,7 @@
 
 **Lock your browser — or just your bank and email sites — with Touch ID, Windows Hello, or a PIN.**
 
-![Version](https://img.shields.io/badge/version-1.9.1-6366f1)
+![Version](https://img.shields.io/badge/version-1.9.2-6366f1)
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-22c55e)
 ![Chrome](https://img.shields.io/badge/Chrome-110%2B-4285F4?logo=googlechrome&logoColor=white)
 ![Edge](https://img.shields.io/badge/Edge-110%2B-0078D7?logo=microsoftedge&logoColor=white)
@@ -121,15 +121,19 @@ To run TouchLock from source:
 
 Full release notes: [touchlock.vercel.app/changelog.html](https://touchlock.vercel.app/changelog.html) · [GitHub Releases](https://github.com/mathinraj/TouchLock/releases)
 
+**v1.9.2**
+- Unlock as soon as you finish typing your PIN (optional), with a quick unlock animation
+- Your PIN is asked for every 2 days by default when you unlock with your fingerprint
+- Fixed the lock screen staying on sleeping tabs after unlocking, and the in-page lock screen showing the wrong number of PIN digits
+- Fixed fingerprint unlock occasionally getting stuck on "Waiting for biometric verification"
+- Site locks now apply even while a tab is being dragged
+
 **v1.9.1**
 - Lock just the current tab from the popup or with Alt+Shift+L (Ctrl+Shift+L on Mac)
 - Export and import settings in Settings → Backup & Sync
 - Remove a locked site straight from the popup, and an optional "Don't ask again for" window after entering your PIN
-- Optional auto-unlock once the PIN is complete; PIN required every 2 days by default when using your fingerprint
 - Unlock locked sites from Settings, with a clear note of what each unlock covers (PRO)
 - Help for PCs without a fingerprint reader, and clearer fingerprint registration errors
-- Fixed the lock screen staying on sleeping tabs after unlocking, and the in-page lock screen showing the wrong number of PIN digits
-- Fixed fingerprint unlock occasionally getting stuck on "Waiting for biometric verification"
 
 **v1.8.2**
 - The lock screen comes back even if a tab is being dragged

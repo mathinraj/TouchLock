@@ -236,12 +236,66 @@
 
     <section class="timeline container">
 
-      <!-- v1.9.1 -->
+      <!-- v1.9.2 -->
       <div class="version-block latest">
         <div class="version-dot"></div>
         <div class="version-header">
-          <span class="version-tag">v1.9.1</span>
+          <span class="version-tag">v1.9.2</span>
           <span class="version-badge latest">Latest</span>
+          <span class="version-date">December 2026</span>
+        </div>
+        <p class="version-desc">Unlock without pressing Enter, a PIN check every 2 days, and fixes for sleeping tabs and stuck fingerprint prompts.</p>
+        <div class="change-list">
+          <div class="change-item">
+            <div class="change-icon feat"><i class="fa-solid fa-bolt"></i></div>
+            <div class="change-content">
+              <h4>Unlock Without Pressing Enter</h4>
+              <p>Turn on <strong>Unlock as soon as I finish typing my PIN</strong> in Settings → PIN Lock, and the lock screen opens the moment the last digit is in.</p>
+            </div>
+          </div>
+          <div class="change-item">
+            <div class="change-icon improve"><i class="fa-solid fa-circle-check"></i></div>
+            <div class="change-content">
+              <h4>A Quick Unlock Animation</h4>
+              <p>Unlocking shows a short green tick before the lock screen fades away, instead of vanishing in a blink.</p>
+            </div>
+          </div>
+          <div class="change-item">
+            <div class="change-icon improve"><i class="fa-solid fa-calendar-check"></i></div>
+            <div class="change-content">
+              <h4>PIN Every 2 Days by Default</h4>
+              <p>If you unlock with your fingerprint, TouchLock now asks for your PIN once every 2 days, so you don't forget it. The lock screen says where to change this: Settings → Biometric Authentication → <strong>Require PIN every</strong>, from 1 hour to 2 days, or never.</p>
+            </div>
+          </div>
+          <div class="change-item">
+            <div class="change-icon fix"><i class="fa-solid fa-layer-group"></i></div>
+            <div class="change-content">
+              <h4>Lock Screen Clears From Every Tab</h4>
+              <p>After unlocking, tabs the browser had put to sleep could keep showing the lock screen until you refreshed them or entered your PIN again. Every tab now checks whether the browser is really locked before showing it, and the in-page lock screen shows the right number of PIN digits.</p>
+            </div>
+          </div>
+          <div class="change-item">
+            <div class="change-icon fix"><i class="fa-solid fa-fingerprint"></i></div>
+            <div class="change-content">
+              <h4>Fingerprint Unlock Never Gets Stuck</h4>
+              <p>Now and then, unlocking with your fingerprint opened a full-screen page that kept "Waiting for biometric verification" even after you touched the sensor. The fingerprint is now asked for on the lock screen itself, only once its window is in front, and tapping <strong>Unlock with Biometrics</strong> again always starts a fresh prompt.</p>
+            </div>
+          </div>
+          <div class="change-item">
+            <div class="change-icon fix"><i class="fa-solid fa-arrows-up-down-left-right"></i></div>
+            <div class="change-content">
+              <h4>Site Locks Hold While You Drag a Tab</h4>
+              <p>A site could stay open if it loaded while you were dragging a tab, because the browser briefly refuses changes to tabs. TouchLock now tries again until the lock screen is shown.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- v1.9.1 -->
+      <div class="version-block">
+        <div class="version-dot"></div>
+        <div class="version-header">
+          <span class="version-tag">v1.9.1</span>
           <span class="version-date">December 2026</span>
         </div>
         <p class="version-desc">Lock a single tab, move your settings to another browser, and clearer help for unlocking. Built from your store reviews.</p>
@@ -268,20 +322,6 @@
             </div>
           </div>
           <div class="change-item">
-            <div class="change-icon feat"><i class="fa-solid fa-bolt"></i></div>
-            <div class="change-content">
-              <h4>Unlock Without Pressing Enter</h4>
-              <p>Turn on <strong>Unlock as soon as I finish typing my PIN</strong> in Settings → PIN Lock, and the lock screen opens the moment the last digit is in.</p>
-            </div>
-          </div>
-          <div class="change-item">
-            <div class="change-icon improve"><i class="fa-solid fa-calendar-check"></i></div>
-            <div class="change-content">
-              <h4>PIN Every 2 Days by Default</h4>
-              <p>If you unlock with your fingerprint, TouchLock now asks for your PIN once every 2 days, so you don't forget it. The lock screen says where to change this: Settings → Biometric Authentication → <strong>Require PIN every</strong>, from 1 hour to 2 days, or never.</p>
-            </div>
-          </div>
-          <div class="change-item">
             <div class="change-icon feat"><i class="fa-solid fa-stopwatch"></i></div>
             <div class="change-content">
               <h4>Fewer PIN Prompts</h4>
@@ -304,21 +344,7 @@
             </div>
           </div>
           <div class="change-item">
-            <div class="change-icon fix"><i class="fa-solid fa-fingerprint"></i></div>
-            <div class="change-content">
-              <h4>Fingerprint Unlock Never Gets Stuck</h4>
-              <p>Now and then, unlocking with your fingerprint opened a full-screen page that kept "Waiting for biometric verification" even after you touched the sensor. The fingerprint is now asked for on the lock screen itself, only once its window is in front, and tapping <strong>Unlock with Biometrics</strong> again always starts a fresh prompt.</p>
-            </div>
-          </div>
-          <div class="change-item">
             <div class="change-icon fix"><i class="fa-solid fa-layer-group"></i></div>          <div class="change-item">
-            <div class="change-icon fix"><i class="fa-solid fa-layer-group"></i></div>
-            <div class="change-content">
-              <h4>Lock Screen Clears From Every Tab</h4>
-              <p>After unlocking, tabs the browser had put to sleep could keep showing the lock screen until you refreshed them or entered your PIN again. Every tab now checks whether the browser is really locked before showing it, and the in-page lock screen shows the right number of PIN digits.</p>
-            </div>
-          </div>
-          <div class="change-item">
             <div class="change-icon fix"><i class="fa-solid fa-triangle-exclamation"></i></div>          <div class="change-item">
             <div class="change-icon fix"><i class="fa-solid fa-triangle-exclamation"></i></div>
             <div class="change-content">
