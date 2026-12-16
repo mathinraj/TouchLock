@@ -3,7 +3,7 @@
 Requested in a store review: "Creation of a TouchLock account with premium users having the
 ability to sync settings across different browsers by signing into the TouchLock account."
 
-## What ships today (1.9.0)
+## What ships today (1.9.1)
 
 - **Export / import** in Settings › Backup & Sync (`src/scripts/backup.js`). Moves locked sites,
   site-lock settings, startup/idle lock, video idle settings, fullscreen, the quick-lock shortcut
