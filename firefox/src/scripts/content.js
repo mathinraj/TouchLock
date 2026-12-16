@@ -10,6 +10,7 @@
   let blockHandler = null;
 
   let currentPinLength = 6;
+  let autoSubmitPin = false;
 
   // ── "Every time I open or reload it": a reloaded locked site asks again ─
   // site-lock-shared.js loads before this script from the manifest, but not when
@@ -49,10 +50,11 @@
   function syncWithLockState() {
     if (isOrphaned()) { hideOverlay(); return; }
     try {
-      chrome.storage.local.get(['isLocked', 'pinLength'], (data) => {
+      chrome.storage.local.get(['isLocked', 'pinLength', 'autoSubmitPin'], (data) => {
         if (chrome.runtime.lastError) return;
         if (data.isLocked === true) {
           currentPinLength = data.pinLength || 6;
+          autoSubmitPin = data.autoSubmitPin === true;
           showOverlay();
         } else {
           hideOverlay();
@@ -267,6 +269,7 @@
       const spans = dots.querySelectorAll('span');
       spans.forEach((s, i) => s.classList.toggle('filled', i < len));
       errorEl.textContent = '';
+      if (autoSubmitPin && len === currentPinLength && /^\d+$/.test(pinInput.value)) submitPin();
     });
 
     pinInput.addEventListener('keydown', (e) => {
@@ -285,6 +288,7 @@
     setTimeout(() => pinInput.focus(), 100);
 
     function submitPin() {
+      if (pinBtn.disabled) return;
       const pin = pinInput.value.trim();
       if (pin.length < 4 || pin.length > 10 || !/^\d+$/.test(pin)) {
         showError('Please enter your PIN.');

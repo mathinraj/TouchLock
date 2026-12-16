@@ -6,13 +6,24 @@
    and every page that offers biometric unlock.
    ─────────────────────────────────────────────── */
 
-const PIN_INTERVAL_HOURS = [1, 4, 6, 12, 24];
+const PIN_INTERVAL_HOURS = [1, 4, 6, 12, 24, 48];
+// Applies until the user picks something, including "Never" (stored as 0).
+const DEFAULT_PIN_INTERVAL_HOURS = 48;
 const HOUR_MS = 60 * 60 * 1000;
 
 function getPinInterval(raw) {
+  if (raw === undefined || raw === null || raw === '') return DEFAULT_PIN_INTERVAL_HOURS;
   const hours = Number(raw);
-  return PIN_INTERVAL_HOURS.includes(hours) ? hours : 0;
+  if (hours === 0) return 0;
+  return PIN_INTERVAL_HOURS.includes(hours) ? hours : DEFAULT_PIN_INTERVAL_HOURS;
 }
+
+function formatPinInterval(hours) {
+  if (hours >= 48 && hours % 24 === 0) return `${hours / 24} days`;
+  return `${hours} hour${hours === 1 ? '' : 's'}`;
+}
+
+const PIN_INTERVAL_CHANGE_HINT = 'You can change how often in Settings → Biometric Authentication → Require PIN every.';
 
 // When biometrics stop working: Infinity if the policy is off, 0 if a PIN is needed now.
 function biometricsAllowedUntil({ pinHash, pinRequiredEvery, lastPinUnlockAt }) {

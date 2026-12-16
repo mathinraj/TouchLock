@@ -62,7 +62,7 @@ async function authenticate() {
     }
 
     if (!(await biometricAllowedNow())) {
-      statusEl.textContent = 'For your security, enter your PIN this time. Your fingerprint works again after that.';
+      statusEl.textContent = `For your security, enter your PIN on the lock screen this time. ${PIN_INTERVAL_CHANGE_HINT}`;
       statusEl.className = 'error';
       return;
     }

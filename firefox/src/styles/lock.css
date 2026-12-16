@@ -320,6 +320,13 @@ body {
 
 .site-host:empty { display: none; }
 
+.pin-policy-hint {
+  margin: -22px 0 24px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.35);
+}
+
 .unlock-scope {
   margin-top: -18px;
   font-size: 12px;

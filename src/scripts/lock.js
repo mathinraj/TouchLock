@@ -70,8 +70,9 @@ const SITE_MODE = document.body.dataset.mode === 'site';
 
   const forgotLink    = document.getElementById('forgot-link');
 
-  const { webauthnRegistered, webauthnCredentialId, securityQuestionsConfigured, pinLength } =
-    await chrome.storage.local.get(['webauthnRegistered', 'webauthnCredentialId', 'securityQuestionsConfigured', 'pinLength']);
+  const { webauthnRegistered, webauthnCredentialId, securityQuestionsConfigured, pinLength, autoSubmitPin, pinRequiredEvery } =
+    await chrome.storage.local.get(['webauthnRegistered', 'webauthnCredentialId', 'securityQuestionsConfigured',
+      'pinLength', 'autoSubmitPin', 'pinRequiredEvery']);
 
   const currentPinLength = pinLength || 6;
   const bioRegistered = !!(webauthnRegistered && webauthnCredentialId);
@@ -95,7 +96,7 @@ const SITE_MODE = document.body.dataset.mode === 'site';
     bioBtn.style.display = 'none';
     bioBtn.previousElementSibling.style.display = 'none';
     subtitleEl.textContent = pinRequiredNow
-      ? 'For your security, enter your PIN this time. Your fingerprint works again after that.'
+      ? `For your security, enter your PIN this time. Your fingerprint then works for another ${formatPinInterval(getPinInterval(pinRequiredEvery))}.`
       : SITE_MODE
         ? `Enter your ${currentPinLength}-digit PIN to open this ${noun}`
         : `Enter your ${currentPinLength}-digit PIN to unlock`;
@@ -110,6 +111,13 @@ const SITE_MODE = document.body.dataset.mode === 'site';
     });
   }
 
+  if (pinRequiredNow) {
+    const hint = document.createElement('p');
+    hint.className = 'pin-policy-hint';
+    hint.textContent = PIN_INTERVAL_CHANGE_HINT;
+    subtitleEl.after(hint);
+  }
+
   if (!securityQuestionsConfigured) {
     forgotLink.style.display = 'none';
   }
@@ -121,6 +129,10 @@ const SITE_MODE = document.body.dataset.mode === 'site';
     spans.forEach((s, i) => s.classList.toggle('filled', i < pinInput.value.length));
     errorEl.textContent = '';
     errorEl.classList.remove('visible');
+    // "Unlock as soon as I finish typing my PIN" (Settings → PIN Lock)
+    if (autoSubmitPin === true && pinInput.value.length === currentPinLength && /^\d+$/.test(pinInput.value)) {
+      submitPin();
+    }
   });
 
   pinInput.addEventListener('keydown', (e) => {
@@ -186,6 +198,7 @@ const SITE_MODE = document.body.dataset.mode === 'site';
   // ── PIN submission ─────────────────────────
 
   function submitPin() {
+    if (pinBtn.disabled) return;
     const pin = pinInput.value.trim();
     if (pin.length < 4 || pin.length > 10 || !/^\d+$/.test(pin)) {
       showError(`Please enter your ${currentPinLength}-digit PIN.`);

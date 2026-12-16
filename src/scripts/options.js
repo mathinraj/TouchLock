@@ -52,6 +52,8 @@ async function init() {
   const pinIntervalSelect = document.getElementById('pin-interval');
   const pinIntervalHint   = document.getElementById('pin-interval-hint');
   const authGraceField    = document.getElementById('auth-grace-field');
+  const autoUnlockField   = document.getElementById('auto-unlock-field');
+  const toggleAutoUnlock  = document.getElementById('toggle-auto-unlock');
   const authGraceSelect   = document.getElementById('auth-grace');
 
   const sqSelects     = [1, 2, 3].map(i => document.getElementById(`sq-select-${i}`));
@@ -340,6 +342,16 @@ async function init() {
     await refreshStatus();
   });
 
+  // ── Unlock as soon as the PIN is complete ────
+
+  toggleAutoUnlock.addEventListener('change', async () => {
+    await chrome.storage.local.set({ autoSubmitPin: toggleAutoUnlock.checked });
+    showMsg(pinMsg, toggleAutoUnlock.checked
+      ? 'TouchLock unlocks as soon as you finish typing your PIN.'
+      : 'Press Enter or click Unlock after typing your PIN.', 'success');
+    telemetryTrack('auto_unlock_changed', { on: toggleAutoUnlock.checked });
+  });
+
   // ── Don't ask again for… ─────────────────────
 
   authGraceSelect.addEventListener('change', async () => {
@@ -369,7 +381,7 @@ async function init() {
     if (hours && !getPinInterval(pinRequiredEvery)) update.lastPinUnlockAt = Date.now();
     await chrome.storage.local.set(update);
     showMsg(bioMsg, hours
-      ? `Your PIN will be required every ${hours} hour${hours === 1 ? '' : 's'}.`
+      ? `Your PIN will be required every ${formatPinInterval(hours)}.`
       : 'Your fingerprint now works without a periodic PIN.', 'success');
     await refreshStatus();
   });
@@ -378,7 +390,7 @@ async function init() {
     const hours = getPinInterval(data.pinRequiredEvery);
     if (!hours) return 'After the chosen time, your fingerprint stops working until you unlock once with your PIN. Entering it regularly also helps you remember your PIN.';
     const until = biometricsAllowedUntil(data);
-    if (!until) return `Your PIN is required at the next unlock. After that, your fingerprint works for another ${hours} hour${hours === 1 ? '' : 's'}.`;
+    if (!until) return `Your PIN is required at the next unlock. After that, your fingerprint works for another ${formatPinInterval(hours)}.`;
     const when = new Date(until).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
     return `Fingerprint works until ${when}. After that, unlock once with your PIN.`;
   }
@@ -684,8 +696,11 @@ async function init() {
     const data = await chrome.storage.local.get([
       'pinHash', 'webauthnRegistered', 'securityQuestionsConfigured', 'setupComplete',
       'lockOnStartup', 'idleLockEnabled', 'idleLockTimeout', 'pinRequiredEvery', 'lastPinUnlockAt',
-      'duressConfig', 'authGraceSeconds'
+      'duressConfig', 'authGraceSeconds', 'autoSubmitPin'
     ]);
+
+    autoUnlockField.classList.toggle('hidden', !data.pinHash);
+    toggleAutoUnlock.checked = data.autoSubmitPin === true;
 
     authGraceField.classList.toggle('hidden', !data.pinHash);
     authGraceSelect.value = String(getAuthGrace(data.authGraceSeconds));

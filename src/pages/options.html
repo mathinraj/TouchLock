@@ -331,6 +331,16 @@
           </div>
           <div class="msg" id="pin-msg"></div>
           <button id="btn-save-pin" class="btn btn-primary">Save PIN</button>
+          <div class="toggle-row pin-auto-unlock hidden" id="auto-unlock-field">
+            <div class="toggle-info">
+              <span class="toggle-label">Unlock as soon as I finish typing my PIN</span>
+              <span class="toggle-desc">No need to press Enter or click Unlock once all the digits are in.</span>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="toggle-auto-unlock">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
           <div class="field-inline pin-interval hidden" id="auth-grace-field">
             <label for="auth-grace">Don't ask again for</label>
             <select id="auth-grace" class="sq-select">
@@ -387,6 +397,7 @@
               <option value="6">6 hours</option>
               <option value="12">12 hours</option>
               <option value="24">24 hours</option>
+              <option value="48">2 days (default)</option>
             </select>
             <p class="pin-interval-hint" id="pin-interval-hint"></p>
           </div>

@@ -12,7 +12,7 @@ const BACKUP_FORMAT = 'touchlock-settings';
 const BACKUP_VERSION = 1;
 const BACKUP_KEYS = [
   'lockedSites', 'siteLockSettings', 'lockOnStartup', 'idleLockEnabled', 'idleLockTimeout',
-  'idleMediaSettings', 'fullscreenLock', 'lockShortcut', 'pinRequiredEvery'
+  'idleMediaSettings', 'fullscreenLock', 'lockShortcut', 'pinRequiredEvery', 'autoSubmitPin'
 ];
 
 document.addEventListener('DOMContentLoaded', initBackup);
@@ -109,7 +109,7 @@ async function buildImport(s) {
   if (s.idleMediaSettings && typeof s.idleMediaSettings === 'object') {
     update.idleMediaSettings = getIdleMediaSettings(s.idleMediaSettings);
   }
-  for (const key of ['lockOnStartup', 'idleLockEnabled', 'fullscreenLock']) {
+  for (const key of ['lockOnStartup', 'idleLockEnabled', 'fullscreenLock', 'autoSubmitPin']) {
     if (typeof s[key] === 'boolean') update[key] = s[key];
   }
   const timeout = Number(s.idleLockTimeout);
