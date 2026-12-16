@@ -127,12 +127,11 @@ async function unlockBrowser() {
 
   await releaseLockTabs({ keepPlain: false });
 
-  // Remove content overlays from remaining tabs
+  // Remove content overlays from remaining tabs. Not awaited: a sleeping tab holds the
+  // message until it's opened, which would stall the rest of the unlock.
   const remaining = await chrome.tabs.query({});
   for (const tab of remaining) {
-    try {
-      await chrome.tabs.sendMessage(tab.id, { action: 'unlock' });
-    } catch (_) {}
+    chrome.tabs.sendMessage(tab.id, { action: 'unlock' }).catch(() => {});
   }
 
   await onBrowserUnlocked();
@@ -246,6 +245,7 @@ async function injectOverlay(tabId) {
   try {
     await chrome.tabs.sendMessage(tabId, { action: 'lock' });
   } catch (_) {
+    if (!(await getIsLocked())) return;
     try {
       await chrome.scripting.executeScript({
         target: { tabId, allFrames: true },
@@ -1046,9 +1046,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         // Remove content overlays from all tabs
         const allTabs = await chrome.tabs.query({});
         for (const tab of allTabs) {
-          try {
-            await chrome.tabs.sendMessage(tab.id, { action: 'unlock' });
-          } catch (_) {}
+          chrome.tabs.sendMessage(tab.id, { action: 'unlock' }).catch(() => {});
         }
         sendResponse({ success: true });
         break;

@@ -126,6 +126,7 @@ Full release notes: [touchlock.vercel.app/changelog.html](https://touchlock.verc
 - Remove a locked site straight from the popup, and an optional "Don't ask again for" window after entering your PIN
 - Unlock locked sites from Settings, with a clear note of what each unlock covers (PRO)
 - Help for PCs without a fingerprint reader, and clearer fingerprint registration errors
+- Fixed the lock screen staying on sleeping tabs after unlocking, and the in-page lock screen showing the wrong number of PIN digits
 
 **v1.8.2**
 - The lock screen comes back even if a tab is being dragged

@@ -7,6 +7,7 @@
 
   const OVERLAY_ID = 'touchlock-overlay';
   let overlay = null;
+  let blockHandler = null;
 
   let currentPinLength = 6;
 
@@ -35,19 +36,32 @@
     } catch (_) { /* extension context invalidated */ }
   }
 
-  // ── Check state on load ──────────────────────
+  // ── Follow the real lock state ───────────────
+  // Messages can arrive late: browsers that put background tabs to sleep hold them
+  // until the tab is opened, so a "lock" sent before an unlock can land after it.
+  // The overlay therefore always checks the stored state, and reads the PIN length
+  // before drawing the dots.
 
-  try {
-    chrome.runtime.sendMessage({ action: 'getState' }, (res) => {
-      if (chrome.runtime.lastError) return;
-      if (res && res.isLocked) {
-        chrome.runtime.sendMessage({ action: 'getPinLength' }, (plRes) => {
-          if (!chrome.runtime.lastError && plRes) currentPinLength = plRes.pinLength || 6;
+  function isOrphaned() {
+    try { return !chrome.runtime || !chrome.runtime.id; } catch (_) { return true; }
+  }
+
+  function syncWithLockState() {
+    if (isOrphaned()) { hideOverlay(); return; }
+    try {
+      chrome.storage.local.get(['isLocked', 'pinLength'], (data) => {
+        if (chrome.runtime.lastError) return;
+        if (data.isLocked === true) {
+          currentPinLength = data.pinLength || 6;
           showOverlay();
-        });
-      }
-    });
-  } catch (_) { /* extension context invalidated */ }
+        } else {
+          hideOverlay();
+        }
+      });
+    } catch (_) { hideOverlay(); }
+  }
+
+  syncWithLockState();
 
   // ── Keyboard shortcut listener (reactive) ───
 
@@ -116,7 +130,7 @@
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg.action === 'lock') {
-      showOverlay();
+      syncWithLockState();
       sendResponse({ ok: true });
     } else if (msg.action === 'unlock') {
       hideOverlay();
@@ -130,28 +144,24 @@
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local' || !changes.isLocked) return;
       if (changes.isLocked.newValue === false) hideOverlay();
+      else syncWithLockState();
     });
   } catch (_) {}
 
-  // ── Re-check lock state when tab becomes visible again ─
+  // ── Re-check lock state whenever the tab is opened again ─
 
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') return;
-    if (!document.getElementById(OVERLAY_ID)) return;
-    try {
-      chrome.runtime.sendMessage({ action: 'getState' }, (res) => {
-        if (chrome.runtime.lastError) return;
-        if (res && !res.isLocked) hideOverlay();
-      });
-    } catch (_) {}
+    if (document.visibilityState === 'visible') syncWithLockState();
   });
+  window.addEventListener('pageshow', syncWithLockState);
 
   // ── Build overlay ────────────────────────────
 
   function showOverlay() {
-    if (document.getElementById(OVERLAY_ID)) return;
+    if (overlay || document.querySelector(`#${OVERLAY_ID}:not(.tl-fade-out)`)) return;
 
-    overlay = document.createElement('div');
+    const el = document.createElement('div');
+    overlay = el;
     overlay.id = OVERLAY_ID;
 
     overlay.innerHTML = `
@@ -203,8 +213,9 @@
     `;
 
     const ensureInsert = () => {
+      if (overlay !== el) return; // unlocked before the page was ready
       const root = document.documentElement || document.body;
-      if (root) root.appendChild(overlay);
+      if (root) root.appendChild(el);
     };
 
     if (document.documentElement) {
@@ -216,15 +227,15 @@
     // Hide "Forgot PIN?" if SQ not configured, and biometrics if none are registered
     try {
       chrome.storage.local.get(['securityQuestionsConfigured', 'webauthnRegistered'], (data) => {
-        if (chrome.runtime.lastError || !overlay) return;
-        const link = overlay.querySelector('#tl-forgot-link');
+        if (chrome.runtime.lastError) return;
+        const link = el.querySelector('#tl-forgot-link');
         if (!data.securityQuestionsConfigured && link) {
           link.style.display = 'none';
         }
         if (!data.webauthnRegistered) {
-          overlay.querySelector('#tl-bio-btn').style.display = 'none';
-          overlay.querySelector('.tl-divider').style.display = 'none';
-          overlay.querySelector('.tl-subtitle').textContent = 'Enter your PIN to unlock';
+          el.querySelector('#tl-bio-btn').style.display = 'none';
+          el.querySelector('.tl-divider').style.display = 'none';
+          el.querySelector('.tl-subtitle').textContent = 'Enter your PIN to unlock';
         }
       });
     } catch (_) {}
@@ -234,11 +245,10 @@
   }
 
   function hideOverlay() {
-    const el = document.getElementById(OVERLAY_ID);
-    if (el) {
+    document.querySelectorAll(`#${OVERLAY_ID}:not(.tl-fade-out)`).forEach((el) => {
       el.classList.add('tl-fade-out');
       setTimeout(() => el.remove(), 300);
-    }
+    });
     overlay = null;
     unblockInteraction();
   }
@@ -314,10 +324,11 @@
 
   // ── Block all interaction behind the overlay ─
 
-  let blockHandler = null;
-
   function blockInteraction() {
+    if (blockHandler) return;
     blockHandler = (e) => {
+      // A copy left behind by an extension update can't hear the unlock, so it lets go.
+      if (isOrphaned()) { hideOverlay(); return; }
       if (overlay && !overlay.contains(e.target)) {
         e.stopPropagation();
         e.preventDefault();
