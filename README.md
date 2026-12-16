@@ -127,6 +127,7 @@ Full release notes: [touchlock.vercel.app/changelog.html](https://touchlock.verc
 - Unlock locked sites from Settings, with a clear note of what each unlock covers (PRO)
 - Help for PCs without a fingerprint reader, and clearer fingerprint registration errors
 - Fixed the lock screen staying on sleeping tabs after unlocking, and the in-page lock screen showing the wrong number of PIN digits
+- Fixed fingerprint unlock occasionally getting stuck on "Waiting for biometric verification"
 
 **v1.8.2**
 - The lock screen comes back even if a tab is being dragged

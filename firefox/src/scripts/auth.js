@@ -2,19 +2,55 @@
    TouchLock – Biometric Auth Page
    Runs inside a popup window under the extension
    origin so WebAuthn RP ID matches registration.
+   Only used when no lock tab is open; otherwise the
+   lock tab asks for the fingerprint itself.
    ─────────────────────────────────────────────── */
 
 const statusEl  = document.getElementById('status');
 const retryBtn  = document.getElementById('retry-btn');
 
+// If the prompt hasn't come back by then it probably never appeared (it can attach to
+// another window while this one is still opening), so offer to ask again.
+const STUCK_AFTER_MS = 15000;
+
+let pending = null;   // { abort: AbortController, stuckTimer }
+
 retryBtn.addEventListener('click', authenticate);
 
-authenticate();
+whenFocused(authenticate);
+
+// The fingerprint prompt attaches to the focused window; asking before this one has
+// focus can leave the request waiting on a prompt the user never sees.
+function whenFocused(fn, maxWaitMs = 1500) {
+  if (document.hasFocus()) { fn(); return; }
+  let done = false;
+  const go = () => {
+    if (done) return;
+    done = true;
+    window.removeEventListener('focus', go);
+    fn();
+  };
+  window.addEventListener('focus', go);
+  setTimeout(go, maxWaitMs);
+}
 
 async function authenticate() {
+  if (pending) {
+    // Asking again cancels the request that never showed a prompt.
+    pending.abort.abort();
+    return;
+  }
+
   retryBtn.style.display = 'none';
   statusEl.innerHTML = '<div class="spinner"></div> Waiting for biometric verification…';
   statusEl.className = '';
+
+  const abort = new AbortController();
+  const stuckTimer = setTimeout(() => {
+    retryBtn.textContent = 'Ask again';
+    retryBtn.style.display = 'block';
+  }, STUCK_AFTER_MS);
+  pending = { abort, stuckTimer };
 
   try {
     const { webauthnCredentialId, webauthnRegistered } =
@@ -45,10 +81,12 @@ async function authenticate() {
         }],
         userVerification: 'required',
         timeout: 60000
-      }
+      },
+      signal: abort.signal
     });
 
     if (assertion) {
+      retryBtn.style.display = 'none';
       statusEl.innerHTML = '&#10003; Authenticated successfully!';
       statusEl.className = 'success';
 
@@ -62,6 +100,12 @@ async function authenticate() {
       });
     }
   } catch (err) {
+    if (abort.signal.aborted) {
+      // "Ask again": start a fresh request once the old one has let go.
+      clearPending(abort);
+      authenticate();
+      return;
+    }
     telemetryBiometricFailure(err, 'auth_window');
     if (isWebAuthnBusy(err)) {
       fail(WEBAUTHN_BUSY_MESSAGE);
@@ -70,12 +114,21 @@ async function authenticate() {
     } else {
       fail(`Authentication failed: ${err.message}`);
     }
+  } finally {
+    clearPending(abort);
   }
+}
+
+function clearPending(abort) {
+  if (!pending || pending.abort !== abort) return;
+  clearTimeout(pending.stuckTimer);
+  pending = null;
 }
 
 function fail(msg) {
   statusEl.textContent = msg;
   statusEl.className = 'error';
+  retryBtn.textContent = 'Try Again';
   retryBtn.style.display = 'block';
 }
 

@@ -969,9 +969,25 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       }
 
       case 'openBiometricAuth': {
+        const tabs = await chrome.tabs.query({}).catch(() => []);
+
+        // Ask on the lock tab rather than in a new window: a new window can open full
+        // screen and miss the fingerprint prompt, leaving it waiting forever.
+        const lockTabs = tabs.filter(t => isLockUrl(t.url));
+        const inWindow = lockTabs.filter(t => sender.tab && t.windowId === sender.tab.windowId);
+        const lockTab = inWindow.find(t => t.active) || inWindow[0] || lockTabs.find(t => t.active) || lockTabs[0];
+        if (lockTab) {
+          try {
+            await editTab(() => chrome.tabs.update(lockTab.id, { active: true }));
+            await chrome.windows.update(lockTab.windowId, { focused: true });
+          } catch (_) {}
+          chrome.runtime.sendMessage({ action: 'startBiometricUnlock', tabId: lockTab.id }).catch(() => {});
+          sendResponse({ success: true });
+          break;
+        }
+
         // A second window would start a second fingerprint prompt, which the browser rejects.
         const authUrl = chrome.runtime.getURL('src/pages/auth.html');
-        const tabs = await chrome.tabs.query({}).catch(() => []);
         const open = tabs.find(t => (t.url || t.pendingUrl || '').startsWith(authUrl));
         if (open) {
           chrome.windows.update(open.windowId, { focused: true }).catch(() => {});

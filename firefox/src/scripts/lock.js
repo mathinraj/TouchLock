@@ -137,10 +137,36 @@ const SITE_MODE = document.body.dataset.mode === 'site';
 
   // ── Auto-trigger biometrics if registered ──
 
+  // The fingerprint prompt attaches to the focused window. Asking while this window is
+  // still coming to the front (opening, or entering full screen) can leave the request
+  // waiting on a prompt that never appears.
+  function whenFocused(fn, maxWaitMs = 1500) {
+    if (document.hasFocus()) { fn(); return; }
+    let done = false;
+    const go = () => {
+      if (done) return;
+      done = true;
+      window.removeEventListener('focus', go);
+      fn();
+    };
+    window.addEventListener('focus', go);
+    setTimeout(go, maxWaitMs);
+  }
+
   function autoTriggerBiometrics() {
     bioAutoStatus.style.display = 'flex';
     subtitleEl.textContent = 'Verifying your identity…';
-    setTimeout(() => triggerBiometrics(true, 0), SITE_MODE ? 300 : 1000);
+    setTimeout(() => whenFocused(() => triggerBiometrics(true, 0)), SITE_MODE ? 300 : 1000);
+  }
+
+  // "Unlock with Biometrics" on a page's lock overlay brings this tab forward and asks here.
+  if (!SITE_MODE) {
+    chrome.runtime.onMessage.addListener((msg) => {
+      if (msg.action !== 'startBiometricUnlock' || !hasBiometrics) return;
+      currentTabId().then((tabId) => {
+        if (tabId === msg.tabId) whenFocused(() => triggerBiometrics(false, MAX_AUTO_RETRIES));
+      });
+    });
   }
 
   if (hasBiometrics && document.visibilityState !== 'visible') {
@@ -195,13 +221,30 @@ const SITE_MODE = document.body.dataset.mode === 'site';
   // ── Biometric authentication ───────────────
 
   const MAX_AUTO_RETRIES = 2;
-  // One prompt at a time: tapping the button while the automatic prompt is open would
-  // otherwise fail with "A request is already pending."
-  let bioPending = false;
+  // One prompt at a time: a second request while one is open fails with "A request is
+  // already pending." The automatic prompt never interrupts a running one, but tapping
+  // the button cancels it and starts fresh, so a prompt that never showed can't trap the user.
+  let bioRun = null;
+  let bioAbort = null;
+  let bioRestartQueued = false;
 
-  async function triggerBiometrics(isAutoTrigger, retryCount) {
-    if (bioPending) return;
-    bioPending = true;
+  function triggerBiometrics(isAutoTrigger, retryCount) {
+    if (bioRun) {
+      if (isAutoTrigger || bioRestartQueued) return;
+      bioRestartQueued = true;
+      bioAbort.abort();
+      bioRun.then(() => {
+        bioRestartQueued = false;
+        triggerBiometrics(false, retryCount);
+      });
+      return;
+    }
+    bioAbort = new AbortController();
+    bioRun = runBiometrics(isAutoTrigger, retryCount, bioAbort.signal)
+      .finally(() => { bioRun = null; bioAbort = null; });
+  }
+
+  async function runBiometrics(isAutoTrigger, retryCount, signal) {
     bioAutoStatus.style.display = 'flex';
     bioAutoStatus.querySelector('span').textContent = 'Waiting for biometric verification…';
 
@@ -221,7 +264,8 @@ const SITE_MODE = document.body.dataset.mode === 'site';
           userVerification: 'required',
           timeout: 60000
         },
-        mediation: 'optional'
+        mediation: 'optional',
+        signal
       });
 
       if (assertion && SITE_MODE) {
@@ -236,6 +280,8 @@ const SITE_MODE = document.body.dataset.mode === 'site';
         });
       }
     } catch (err) {
+      // Cancelled by a tap on the button, which starts a new prompt right away.
+      if (signal.aborted) return;
       const userCancelled = err.name === 'NotAllowedError';
       const busy = isWebAuthnBusy(err);
 
@@ -258,8 +304,6 @@ const SITE_MODE = document.body.dataset.mode === 'site';
             : `Authentication failed: ${err.message}`
         );
       }
-    } finally {
-      bioPending = false;
     }
   }
 
