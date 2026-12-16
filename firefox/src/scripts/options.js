@@ -51,6 +51,8 @@ async function init() {
   const pinIntervalField  = document.getElementById('pin-interval-field');
   const pinIntervalSelect = document.getElementById('pin-interval');
   const pinIntervalHint   = document.getElementById('pin-interval-hint');
+  const authGraceField    = document.getElementById('auth-grace-field');
+  const authGraceSelect   = document.getElementById('auth-grace');
 
   const sqSelects     = [1, 2, 3].map(i => document.getElementById(`sq-select-${i}`));
   const sqAnswers     = [1, 2, 3].map(i => document.getElementById(`sq-answer-${i}`));
@@ -127,7 +129,7 @@ async function init() {
       return;
     }
 
-    if (!(await requireAuth('Changing your PIN'))) return;
+    if (!(await requireAuth('Changing your PIN', { critical: true }))) return;
 
     const { duressConfig } = await chrome.storage.local.get('duressConfig');
     const duress = getDuressConfig(duressConfig);
@@ -187,7 +189,7 @@ async function init() {
       return;
     }
 
-    if (!(await requireAuth('Changing your security questions'))) return;
+    if (!(await requireAuth('Changing your security questions', { critical: true }))) return;
 
     const stored = [];
     for (let i = 0; i < 3; i++) {
@@ -249,7 +251,7 @@ async function init() {
       return;
     }
 
-    if (!(await requireAuth('Registering a biometric credential'))) return;
+    if (!(await requireAuth('Registering a biometric credential', { critical: true }))) return;
 
     try {
       showMsg(bioMsg, 'Waiting for biometric verification…' + WEBAUTHN_PROMPT_HINT, 'success');
@@ -326,9 +328,25 @@ async function init() {
   // ── Remove Biometric ─────────────────────────
 
   btnRemoveBio.addEventListener('click', async () => {
-    if (!(await requireAuth('Removing your biometric credential'))) return;
+    if (!(await requireAuth('Removing your biometric credential', { critical: true }))) return;
     await chrome.storage.local.remove(['webauthnCredentialId', 'webauthnRegistered']);
     showMsg(bioMsg, 'Biometric credential removed.', 'success');
+    await refreshStatus();
+  });
+
+  // ── Don't ask again for… ─────────────────────
+
+  authGraceSelect.addEventListener('change', async () => {
+    const seconds = getAuthGrace(authGraceSelect.value);
+    if (!(await requireAuth('Changing when TouchLock asks for your PIN', { critical: true }))) {
+      await refreshStatus();
+      return;
+    }
+    await chrome.storage.local.set({ authGraceSeconds: seconds });
+    showMsg(pinMsg, seconds
+      ? `Everyday changes won't ask again for ${seconds < 60 ? `${seconds} seconds` : seconds === 60 ? '1 minute' : `${seconds / 60} minutes`} after you enter your PIN.`
+      : 'TouchLock will ask for your PIN every time.', 'success');
+    telemetryTrack('auth_grace_changed', { seconds: String(seconds) });
     await refreshStatus();
   });
 
@@ -336,7 +354,7 @@ async function init() {
 
   pinIntervalSelect.addEventListener('change', async () => {
     const hours = getPinInterval(pinIntervalSelect.value);
-    if (!(await requireAuth('Changing when your PIN is required'))) {
+    if (!(await requireAuth('Changing when your PIN is required', { critical: true }))) {
       await refreshStatus();
       return;
     }
@@ -606,7 +624,7 @@ async function init() {
 
   btnReset.addEventListener('click', async () => {
     if (!confirm('This will erase your PIN, biometric credentials, security questions, locked sites, and duress PIN. Continue?')) return;
-    if (!(await requireAuth('Resetting all data'))) return;
+    if (!(await requireAuth('Resetting all data', { critical: true }))) return;
 
     await chrome.storage.local.clear();
     chrome.permissions.remove({ permissions: DURESS_ALL_PERMISSIONS }, () => void chrome.runtime.lastError);
@@ -660,8 +678,11 @@ async function init() {
     const data = await chrome.storage.local.get([
       'pinHash', 'webauthnRegistered', 'securityQuestionsConfigured', 'setupComplete',
       'lockOnStartup', 'idleLockEnabled', 'idleLockTimeout', 'pinRequiredEvery', 'lastPinUnlockAt',
-      'duressConfig'
+      'duressConfig', 'authGraceSeconds'
     ]);
+
+    authGraceField.classList.toggle('hidden', !data.pinHash);
+    authGraceSelect.value = String(getAuthGrace(data.authGraceSeconds));
 
     const duress = getDuressConfig(data.duressConfig);
     const DURESS_LABELS = { 'history': 'erases site history', 'history-data': 'erases site history & data', 'everything': 'erases all data' };

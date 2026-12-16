@@ -638,6 +638,7 @@ async function handleSiteLockMessage(msg, sender, checkPin, checkUnlockPin) {
         return { success: false, pinRequired: true, error: 'Enter your PIN to unlock.' };
       }
       telemetryTrack('site_unlocked', { method: 'biometric', target: 'site' });
+      await markAuthenticated();
       await unlockSite(msg.siteId, sender.tab && sender.tab.id);
       return { success: true };
 
@@ -663,6 +664,24 @@ async function handleSiteLockMessage(msg, sender, checkPin, checkUnlockPin) {
       const result = await unlockSiteEverywhere(msg.siteId);
       if (result.success) telemetryTrack('site_unlocked', { method: 'settings', target: 'site' });
       return result;
+    }
+
+    // From the popup. Asks for the PIN unless it was entered within "Don't ask again for…".
+    case 'removeLockedSite': {
+      if (!isFromExtensionPage(sender) || isFromSiteLockPage(sender)) return { success: false, error: 'Not allowed.' };
+      const { pinHash, webauthnRegistered, lockedSites } =
+        await chrome.storage.local.get(['pinHash', 'webauthnRegistered', 'lockedSites']);
+      if (typeof msg.pin === 'string') {
+        const result = await checkPin(msg.pin);
+        if (!result.success) return result;
+      } else if ((pinHash || webauthnRegistered) && !(await recentAuthCovers())) {
+        // Only the settings page can ask for a fingerprint.
+        return pinHash ? { success: false, pinRequired: true } : { success: false, openSettings: true };
+      }
+      const sites = Array.isArray(lockedSites) ? lockedSites : [];
+      await chrome.storage.local.set({ lockedSites: sites.filter(s => s.id !== msg.siteId) });
+      telemetryTrack('site_lock_removed', { from: 'popup' });
+      return { success: true };
     }
 
     case 'lockTab': {

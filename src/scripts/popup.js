@@ -170,11 +170,7 @@ async function initSiteCard() {
   }
 
   hostEl.textContent = site.host;
-  // Removing a site needs the PIN, which the Lock Specific Sites page asks for.
-  initSiteMenu('btn-menu-remove-site', () => {
-    chrome.tabs.create({ url: chrome.runtime.getURL(`src/pages/sites.html#remove=${site.id}`) }).catch(() => {});
-    window.close();
-  });
+  initSiteMenu('btn-menu-remove-site', () => removeSite(site));
 
   const grants = await new Promise((resolve) => {
     chrome.runtime.sendMessage({ action: 'getSiteGrants', tabId: tab.id }, (res) => {
@@ -194,6 +190,61 @@ async function initSiteCard() {
     stateEl.textContent = 'Locked';
     btn.classList.add('hidden');
   }
+}
+
+// Removes the site right away if the PIN was entered recently (Settings → "Don't ask
+// again for…"); otherwise asks for it here.
+function removeSite(site) {
+  const item  = document.getElementById('btn-menu-remove-site');
+  const form  = document.getElementById('site-pin-form');
+  const input = document.getElementById('site-pin-input');
+  const error = document.getElementById('site-pin-error');
+
+  const send = (pin) => new Promise((resolve) => {
+    chrome.runtime.sendMessage({ action: 'removeLockedSite', siteId: site.id, pin }, (res) => {
+      resolve(chrome.runtime.lastError ? null : res);
+    });
+  });
+
+  const handle = (res) => {
+    if (res && res.success) {
+      window.close();
+    } else if (res && res.openSettings) {
+      chrome.tabs.create({ url: chrome.runtime.getURL(`src/pages/sites.html#remove=${site.id}`) }).catch(() => {});
+      window.close();
+    } else if (res && res.pinRequired) {
+      item.classList.add('hidden');
+      form.classList.remove('hidden');
+      input.focus();
+    } else {
+      error.textContent = (res && res.error) || 'Could not remove this site. Try again.';
+      input.value = '';
+      input.focus();
+    }
+  };
+
+  if (!form.dataset.bound) {
+    form.dataset.bound = 'true';
+    chrome.storage.local.get('pinLength', ({ pinLength }) => { input.maxLength = pinLength || 10; });
+    input.addEventListener('input', () => { error.textContent = ''; });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pin = input.value.trim();
+      if (!/^\d{4,10}$/.test(pin)) {
+        error.textContent = 'Enter your PIN.';
+        return;
+      }
+      handle(await send(pin));
+    });
+    document.getElementById('btn-site-pin-cancel').addEventListener('click', () => {
+      form.classList.add('hidden');
+      item.classList.remove('hidden');
+      input.value = '';
+      error.textContent = '';
+    });
+  }
+
+  send().then(handle);
 }
 
 function initSiteMenu(itemId, onSelect) {

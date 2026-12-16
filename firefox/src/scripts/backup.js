@@ -71,7 +71,7 @@ async function initBackup() {
       return;
     }
 
-    if (!(await requireAuth('Importing settings'))) return;
+    if (!(await requireAuth('Importing settings', { critical: true }))) return;
 
     const { update, added } = await buildImport(parsed.settings);
     await chrome.storage.local.set(update);

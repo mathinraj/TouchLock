@@ -50,6 +50,15 @@ function initIdleTimeoutPicker(select, customInput, onChange) {
   };
 }
 
+// The sticky "Back to Settings" link gets a border and shadow once the page scrolls under it.
+document.addEventListener('DOMContentLoaded', () => {
+  const back = document.querySelector('.subpage .back-link');
+  if (!back) return;
+  const update = () => back.classList.toggle('is-stuck', window.scrollY > 24);
+  window.addEventListener('scroll', update, { passive: true });
+  update();
+});
+
 // Rings an element for 2 seconds so it's easy to spot. Call right after a smooth
 // scroll: the ring starts once the element has arrived, not while it slides past.
 function flashSetting(target) {

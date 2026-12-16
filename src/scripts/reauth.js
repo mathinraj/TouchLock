@@ -10,7 +10,8 @@ let reauthUntil = 0;
 let reauthDialog = null;
 
 // Resolves true when the user proved it's them (or nothing is set up yet).
-async function requireAuth(reason) {
+// Critical changes (PIN, biometrics, recovery, duress, reset) ignore "Don't ask again for…".
+async function requireAuth(reason, { critical = false } = {}) {
   const { pinHash, pinLength, webauthnRegistered, webauthnCredentialId } =
     await chrome.storage.local.get(['pinHash', 'pinLength', 'webauthnRegistered', 'webauthnCredentialId']);
 
@@ -18,6 +19,7 @@ async function requireAuth(reason) {
   if (!pinHash && !bioRegistered) return true;
   const hasBio = bioRegistered && await biometricAllowedNow();
   if (Date.now() < reauthUntil) return true;
+  if (!critical && await recentAuthCovers()) return true;
 
   const ok = await showReauthDialog(reason, {
     hasPin: !!pinHash,
@@ -134,7 +136,10 @@ function showReauthDialog(reason, { hasPin, pinLength, credentialId }) {
             timeout: 60000
           }
         });
-        if (assertion) close(true);
+        if (assertion) {
+          await markAuthenticated();
+          close(true);
+        }
       } catch (err) {
         telemetryBiometricFailure(err, 'confirm');
         fail(err.name === 'NotAllowedError' ? 'Verification cancelled or timed out.' : 'Biometric verification failed.');

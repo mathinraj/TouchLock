@@ -350,6 +350,62 @@ button { font-family: inherit; }
 .site-menu-item--danger .site-menu-title { color: #fca5a5; }
 .site-menu-item--danger:hover { background: rgba(248, 113, 113, 0.08); }
 
+.site-pin {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+}
+
+.site-pin-label {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.site-pin-row {
+  display: flex;
+  gap: 6px;
+}
+
+.site-pin-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.25);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 3px;
+  outline: none;
+}
+
+.site-pin-input:focus {
+  border-color: rgba(129, 140, 248, 0.7);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+}
+
+.site-pin-input::placeholder { letter-spacing: normal; color: rgba(255, 255, 255, 0.3); }
+
+.row-btn--danger {
+  background: rgba(248, 113, 113, 0.14);
+  border-color: rgba(248, 113, 113, 0.3);
+  color: #fca5a5;
+}
+
+.row-btn--danger:hover {
+  background: rgba(248, 113, 113, 0.22);
+  border-color: rgba(248, 113, 113, 0.4);
+}
+
+.site-pin-error {
+  font-size: 11px;
+  color: #f87171;
+}
+
+.site-pin-error:empty { display: none; }
+
 .pro-badge {
   display: inline-flex;
   align-items: center;

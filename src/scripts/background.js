@@ -273,6 +273,7 @@ async function checkPin(pin) {
   if (hash !== pinHash) return { success: false, error: 'Incorrect PIN.' };
 
   await chrome.storage.local.set({ lastPinUnlockAt: Date.now() });
+  await markAuthenticated();
   return { success: true };
 }
 
@@ -981,6 +982,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           break;
         }
         telemetryTrack('browser_unlocked', { method: 'biometric' });
+        await markAuthenticated();
         await unlockBrowser();
         sendResponse({ success: true });
         break;

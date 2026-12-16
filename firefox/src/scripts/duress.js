@@ -175,7 +175,7 @@ async function initDuress() {
 
   async function finishSave(mode, newPin) {
     const wasEnabled = config.enabled;
-    if (!(await requireAuth(wasEnabled ? 'Changing your duress PIN' : 'Turning on a duress PIN'))) {
+    if (!(await requireAuth(wasEnabled ? 'Changing your duress PIN' : 'Turning on a duress PIN', { critical: true }))) {
       dropPermissions(wasEnabled ? DURESS_MODES[config.mode] : []);
       return;
     }
@@ -213,7 +213,7 @@ async function initDuress() {
   }
 
   async function onTurnOff() {
-    if (!(await requireAuth('Turning off your duress PIN'))) return;
+    if (!(await requireAuth('Turning off your duress PIN', { critical: true }))) return;
     const next = { enabled: false, mode: selectedMode(), sites: [...sites] };
     await chrome.storage.local.set({ duressConfig: next });
     config = getDuressConfig(next);

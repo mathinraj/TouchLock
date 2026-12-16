@@ -79,9 +79,19 @@
           <button class="site-menu-item site-menu-item--danger hidden" id="btn-menu-remove-site">
             <span class="site-menu-text">
               <span class="site-menu-title">Remove from locked sites</span>
-              <span class="site-menu-desc">Confirm with your PIN in Settings</span>
+              <span class="site-menu-desc">Stop asking for your PIN on this site</span>
             </span>
           </button>
+          <form class="site-pin hidden" id="site-pin-form" autocomplete="off">
+            <label class="site-pin-label" for="site-pin-input">Enter your PIN to remove this site</label>
+            <div class="site-pin-row">
+              <input type="password" id="site-pin-input" class="site-pin-input" inputmode="numeric"
+                     pattern="[0-9]*" maxlength="10" placeholder="PIN" autocomplete="off">
+              <button type="submit" class="row-btn row-btn--danger" id="btn-site-pin-confirm">Remove</button>
+              <button type="button" class="row-btn" id="btn-site-pin-cancel">Cancel</button>
+            </div>
+            <span class="site-pin-error" id="site-pin-error" aria-live="polite"></span>
+          </form>
         </div>
 
         <!-- Idle auto-lock (shown when enabled) -->

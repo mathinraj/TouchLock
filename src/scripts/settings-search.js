@@ -7,6 +7,8 @@
 const SETTINGS_INDEX = [
   { title: 'Change your PIN', where: 'PIN Lock', target: '#pin1',
     keywords: 'pin password code digits set change new strength' },
+  { title: "Don't ask for the PIN again for a while", where: 'PIN Lock', target: '#auth-grace',
+    keywords: 'grace recently entered confirm again ask skip seconds minutes remember password prompt' },
   { title: 'Fingerprint unlock (Touch ID, Windows Hello)', where: 'Biometrics', target: '#section-bio',
     keywords: 'biometric fingerprint touch id windows hello face register remove' },
   { title: 'Require PIN every few hours', where: 'Biometrics', target: '#pin-interval-field', pro: true,

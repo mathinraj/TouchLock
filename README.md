@@ -53,6 +53,7 @@ Shared computers, open laptops, curious coworkers. TouchLock puts a real lock sc
 
 **Stay in control**
 - Changing your PIN, biometrics, recovery questions, locked sites, or duress PIN requires your PIN or fingerprint
+- Optionally skip the prompt for everyday changes (like removing a locked site) for 30 seconds to 5 minutes after you enter your PIN; PIN, biometrics, recovery and duress changes always ask
 - Forgot your PIN? Answer 2 of your 3 security questions to reset it
 - Search Settings to jump straight to any option (press <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd>)
 - Export your locked sites and lock settings to a file and import them in another browser (your PIN and fingerprint stay put)
@@ -122,6 +123,7 @@ Full release notes: [touchlock.vercel.app/changelog.html](https://touchlock.verc
 **v1.9.0**
 - Lock just the current tab from the popup or with Alt+Shift+L (Ctrl+Shift+L on Mac)
 - Export and import settings in Settings → Backup & Sync
+- Remove a locked site straight from the popup, and an optional "Don't ask again for" window after entering your PIN
 - Unlock locked sites from Settings, with a clear note of what each unlock covers (PRO)
 - Help for PCs without a fingerprint reader, and clearer fingerprint registration errors
 

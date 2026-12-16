@@ -46,9 +46,15 @@
           <a href="#section-bio" class="nav-link" data-section="section-bio">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/>
-              <path d="M5 19.5C5.5 18 6 15 6 12c0-3.5 2.5-6 6-6 2 0 3.7 1 4.8 2.5"/>
-              <path d="M10 12a2 2 0 1 1 4 0"/>
+              <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>
+              <path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>
+              <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>
+              <path d="M2 12a10 10 0 0 1 18-6"/>
+              <path d="M2 16h.01"/>
+              <path d="M21.8 16c.2-2 .131-5.354 0-6"/>
+              <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/>
+              <path d="M8.65 22c.21-.66.45-1.32.57-2"/>
+              <path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>
             </svg>
             <span class="nav-label">Biometrics</span>
             <span class="nav-dot" id="nav-dot-bio"></span>
@@ -242,10 +248,17 @@
         <div class="progress-connector"></div>
         <div class="progress-step" id="progress-bio">
           <div class="progress-icon">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                 stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/>
-              <path d="M10 12a2 2 0 1 1 4 0"/>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>
+              <path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>
+              <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>
+              <path d="M2 12a10 10 0 0 1 18-6"/>
+              <path d="M2 16h.01"/>
+              <path d="M21.8 16c.2-2 .131-5.354 0-6"/>
+              <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/>
+              <path d="M8.65 22c.21-.66.45-1.32.57-2"/>
+              <path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>
             </svg>
           </div>
           <span>Biometrics</span>
@@ -318,6 +331,16 @@
           </div>
           <div class="msg" id="pin-msg"></div>
           <button id="btn-save-pin" class="btn btn-primary">Save PIN</button>
+          <div class="field-inline pin-interval hidden" id="auth-grace-field">
+            <label for="auth-grace">Don't ask again for</label>
+            <select id="auth-grace" class="sq-select">
+              <option value="0">Always ask</option>
+              <option value="30">30 seconds after entering my PIN</option>
+              <option value="60">1 minute after entering my PIN</option>
+              <option value="300">5 minutes after entering my PIN</option>
+            </select>
+            <p class="pin-interval-hint">For everyday changes like removing a locked site. Changing your PIN, biometrics, recovery questions or duress PIN always asks.</p>
+          </div>
         </div>
       </section>
 
@@ -328,13 +351,15 @@
             <div class="section-icon accent-purple">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/>
-                <path d="M5 19.5C5.5 18 6 15 6 12c0-3.5 2.5-6 6-6 2 0 3.7 1 4.8 2.5"/>
-                <path d="M10 12c0 4-1 8-3 10"/>
-                <path d="M14 12c0 2.5-.5 5-1.5 7"/>
-                <path d="M18 12c0 1-.5 3-1 4.5"/>
-                <path d="M22 12a10 10 0 0 1-2 6"/>
-                <path d="M10 12a2 2 0 1 1 4 0"/>
+                <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>
+                <path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>
+                <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>
+                <path d="M2 12a10 10 0 0 1 18-6"/>
+                <path d="M2 16h.01"/>
+                <path d="M21.8 16c.2-2 .131-5.354 0-6"/>
+                <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/>
+                <path d="M8.65 22c.21-.66.45-1.32.57-2"/>
+                <path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>
               </svg>
             </div>
             <div class="section-title-text">

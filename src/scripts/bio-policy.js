@@ -33,3 +33,30 @@ async function getBiometricWindow() {
 async function biometricAllowedNow() {
   return (await getBiometricWindow()) > 0;
 }
+
+// ── "Don't ask again for…" ───────────────────────
+// For a short time after the PIN or fingerprint was entered (unlocking, or
+// confirming a change), everyday changes like removing a locked site don't
+// ask again. Changes to the PIN, biometrics, recovery, duress PIN and this
+// setting always ask. The time of the last entry lives in session storage,
+// so a browser restart forgets it.
+
+const AUTH_GRACE_SECONDS = [0, 30, 60, 300];
+
+function getAuthGrace(raw) {
+  const seconds = Number(raw);
+  return AUTH_GRACE_SECONDS.includes(seconds) ? seconds : 0;
+}
+
+async function markAuthenticated() {
+  if (chrome.storage.session) await chrome.storage.session.set({ lastAuthAt: Date.now() });
+}
+
+async function recentAuthCovers() {
+  if (!chrome.storage.session) return false;
+  const seconds = getAuthGrace((await chrome.storage.local.get('authGraceSeconds')).authGraceSeconds);
+  if (!seconds) return false;
+  const { lastAuthAt } = await chrome.storage.session.get('lastAuthAt');
+  const elapsed = Date.now() - (lastAuthAt || 0);
+  return !!lastAuthAt && elapsed >= 0 && elapsed < seconds * 1000;
+}
