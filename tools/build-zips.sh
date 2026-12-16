@@ -82,7 +82,7 @@ echo "================================================"
 # ── Chrome ─────────────────────────────────────────
 echo ""
 echo "[1/3] Chrome Web Store ..."
-echo "const TOUCHLOCK_STORE = 'chrome';" > "$CONFIG_FILE"
+echo "var TOUCHLOCK_STORE = 'chrome';" > "$CONFIG_FILE"
 
 CHROME_ZIP="$REPO_ROOT/touchlock-for-chrome-${VERSION}.zip"
 zip -r "$CHROME_ZIP" \
@@ -96,7 +96,7 @@ echo "  → $CHROME_ZIP ($(du -h "$CHROME_ZIP" | cut -f1))"
 # ── Edge ───────────────────────────────────────────
 echo ""
 echo "[2/3] Edge Add-ons ..."
-echo "const TOUCHLOCK_STORE = 'edge';" > "$CONFIG_FILE"
+echo "var TOUCHLOCK_STORE = 'edge';" > "$CONFIG_FILE"
 
 EDGE_ZIP="$REPO_ROOT/touchlock-for-edge-${VERSION}.zip"
 zip -r "$EDGE_ZIP" \
@@ -108,12 +108,12 @@ zip -r "$EDGE_ZIP" \
 echo "  → $EDGE_ZIP ($(du -h "$EDGE_ZIP" | cut -f1))"
 
 # Reset Chrome config back to default
-echo "const TOUCHLOCK_STORE = 'chrome';" > "$CONFIG_FILE"
+echo "var TOUCHLOCK_STORE = 'chrome';" > "$CONFIG_FILE"
 
 # ── Firefox ────────────────────────────────────────
 echo ""
 echo "[3/3] Firefox Add-ons ..."
-echo "const TOUCHLOCK_STORE = 'firefox';" > "$FIREFOX_CONFIG_FILE"
+echo "var TOUCHLOCK_STORE = 'firefox';" > "$FIREFOX_CONFIG_FILE"
 
 FIREFOX_ZIP="$REPO_ROOT/touchlock-for-firefox-${VERSION}.zip"
 cd "$REPO_ROOT/firefox"

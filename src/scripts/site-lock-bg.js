@@ -338,6 +338,7 @@ function setBrowserLockRule(locked) {
 }
 
 // ── Tabs ────────────────────────────────────────
+// editTab (background.js) retries edits Chrome refuses while a tab is being dragged.
 
 async function enforceSiteLockOnTab(tabId, url, ctx) {
   const target = stripViewSource(url);
@@ -346,7 +347,7 @@ async function enforceSiteLockOnTab(tabId, url, ctx) {
   const tabLocked = ctx.enabled && tabId in ctx.tabLocks && !!toLockableUrl(target);
   if (!tabLocked && !lockedSiteFor(ctx, target, tabId)) return;
   try {
-    await chrome.tabs.update(tabId, { url: `${SITE_LOCK_URL}#${target}` });
+    await editTab(() => chrome.tabs.update(tabId, { url: `${SITE_LOCK_URL}#${target}` }));
   } catch (_) {}
 }
 
@@ -384,7 +385,7 @@ async function dropTabGrantIfLeft(ctx, tabId, url) {
 async function relockTab(tabId, url) {
   if (await dropTabGrant(tabId)) await syncSiteRules();
   try {
-    await chrome.tabs.update(tabId, { url: `${SITE_LOCK_URL}#${url}` });
+    await editTab(() => chrome.tabs.update(tabId, { url: `${SITE_LOCK_URL}#${url}` }));
   } catch (_) {}
 }
 
@@ -459,7 +460,7 @@ async function lockTab(tabId) {
   await dropTabGrant(tabId);
   await syncSiteRules();
   try {
-    await chrome.tabs.update(tabId, { url: `${SITE_LOCK_URL}#${url}` });
+    await editTab(() => chrome.tabs.update(tabId, { url: `${SITE_LOCK_URL}#${url}` }));
   } catch (_) {}
   return { success: true };
 }

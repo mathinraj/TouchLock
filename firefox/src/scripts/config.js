@@ -1,1 +1,1 @@
-const TOUCHLOCK_STORE = 'firefox';
+var TOUCHLOCK_STORE = 'firefox';
