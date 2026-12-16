@@ -145,20 +145,19 @@ async function initSiteCard() {
   hostEl.title = site ? site.host : host;
   card.classList.remove('hidden');
 
-  const lockThisTab = () => {
-    chrome.runtime.sendMessage({ action: 'lockTab', tabId: tab.id }, (res) => {
-      if (!chrome.runtime.lastError && res && res.success) window.close();
-      else stateEl.textContent = (res && res.error) || 'Could not lock this tab';
-    });
-  };
-
   if (!site) {
     hostEl.textContent = host;
     stateEl.textContent = 'Not locked';
     btn.textContent = 'Lock tab';
-    btn.title = 'Lock this tab until you unlock it';
-    btn.addEventListener('click', lockThisTab);
-    initSiteMenu(lockThisTab, async () => {
+    btn.title = 'Lock this tab until you unlock it or close it';
+    showLockTabShortcut(btn);
+    btn.addEventListener('click', () => {
+      chrome.runtime.sendMessage({ action: 'lockTab', tabId: tab.id }, (res) => {
+        if (!chrome.runtime.lastError && res && res.success) window.close();
+        else stateEl.textContent = (res && res.error) || 'Could not lock this tab';
+      });
+    });
+    initSiteMenu('btn-menu-add-site', async () => {
       if (sites.length >= MAX_LOCKED_SITES) {
         stateEl.textContent = `Limit of ${MAX_LOCKED_SITES} sites reached`;
         return;
@@ -171,6 +170,12 @@ async function initSiteCard() {
   }
 
   hostEl.textContent = site.host;
+  // Removing a site needs the PIN, which the Lock Specific Sites page asks for.
+  initSiteMenu('btn-menu-remove-site', () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL(`src/pages/sites.html#remove=${site.id}`) }).catch(() => {});
+    window.close();
+  });
+
   const grants = await new Promise((resolve) => {
     chrome.runtime.sendMessage({ action: 'getSiteGrants', tabId: tab.id }, (res) => {
       resolve((!chrome.runtime.lastError && res && res.grants) || {});
@@ -191,24 +196,24 @@ async function initSiteCard() {
   }
 }
 
-function initSiteMenu(onLockTab, onAddSite) {
+function initSiteMenu(itemId, onSelect) {
   const more = document.getElementById('btn-site-more');
   const menu = document.getElementById('site-menu');
+  const item = document.getElementById(itemId);
   more.classList.remove('hidden');
+  item.classList.remove('hidden');
   more.addEventListener('click', () => {
     const open = menu.classList.toggle('hidden') === false;
     more.setAttribute('aria-expanded', String(open));
   });
-  document.getElementById('btn-menu-lock-tab').addEventListener('click', onLockTab);
-  document.getElementById('btn-menu-add-site').addEventListener('click', onAddSite);
+  item.addEventListener('click', onSelect);
+}
 
+function showLockTabShortcut(btn) {
   chrome.commands.getAll((cmds) => {
     if (chrome.runtime.lastError) return;
     const cmd = cmds.find(c => c.name === 'lock-current-tab');
-    if (!cmd || !cmd.shortcut) return;
-    const kbd = document.getElementById('lock-tab-shortcut');
-    kbd.textContent = cmd.shortcut.replace('MacCtrl', 'Ctrl');
-    kbd.classList.remove('hidden');
+    if (cmd && cmd.shortcut) btn.title += ` (${cmd.shortcut.replace('MacCtrl', 'Ctrl')})`;
   });
 }
 

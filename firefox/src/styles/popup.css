@@ -295,6 +295,11 @@ button { font-family: inherit; }
   border-bottom-left-radius: 0;
 }
 
+.row-btn.hidden + .row-btn--more {
+  margin-left: 0;
+  border-radius: 7px;
+}
+
 .row-btn--more svg { transition: transform 0.15s ease; }
 .row-btn--more[aria-expanded="true"] svg { transform: rotate(180deg); }
 
@@ -342,11 +347,8 @@ button { font-family: inherit; }
   color: rgba(255, 255, 255, 0.42);
 }
 
-.site-menu-item .shortcut {
-  position: static;
-  flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.1);
-}
+.site-menu-item--danger .site-menu-title { color: #fca5a5; }
+.site-menu-item--danger:hover { background: rgba(248, 113, 113, 0.08); }
 
 .pro-badge {
   display: inline-flex;

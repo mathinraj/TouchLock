@@ -50,16 +50,39 @@ function initIdleTimeoutPicker(select, customInput, onChange) {
   };
 }
 
+// Rings an element for 2 seconds so it's easy to spot. Call right after a smooth
+// scroll: the ring starts once the element has arrived, not while it slides past.
+function flashSetting(target) {
+  const start = () => {
+    target.classList.remove('setting-flash');
+    void target.offsetWidth;
+    target.classList.toggle('setting-flash-anchor', getComputedStyle(target).position === 'static');
+    target.classList.add('setting-flash');
+    clearTimeout(target.flashTimer);
+    target.flashTimer = setTimeout(() => target.classList.remove('setting-flash', 'setting-flash-anchor'), 2000);
+  };
+
+  const rect = target.getBoundingClientRect();
+  if (rect.top >= 0 && rect.bottom <= window.innerHeight) return start();
+
+  let started = false;
+  const once = () => {
+    if (started) return;
+    started = true;
+    window.removeEventListener('scrollend', once, true);
+    start();
+  };
+  window.addEventListener('scrollend', once, true);
+  setTimeout(once, 900);
+}
+
 // Scrolls a setting into view and flashes the row around it. A row that is
 // currently hidden (its toggle is off) falls back to the card holding it.
 function revealSetting(el) {
   const row = el.closest('.toggle-row, .option-row, .choice, .field, .field-inline, .site-add') || el;
   const target = row.offsetParent !== null ? row : (el.closest('.sub-card, .section') || row);
   target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  target.classList.remove('search-flash');
-  void target.offsetWidth;
-  target.classList.add('search-flash');
-  setTimeout(() => target.classList.remove('search-flash'), 2000);
+  flashSetting(target);
   const focusable = el.matches('input, select, textarea, button') ? el : null;
   if (focusable && target === row) focusable.focus({ preventScroll: true });
 }

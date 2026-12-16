@@ -837,6 +837,7 @@ function getStoreUrl() {
           target.querySelector('.collapsible-header .chevron').classList.add('open');
         }
         target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        flashSetting(target);
       }
       closeSidebar();
     });

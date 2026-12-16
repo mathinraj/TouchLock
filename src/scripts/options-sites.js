@@ -32,6 +32,7 @@ async function initLockedSites() {
   let enabled = false;
 
   await load();
+  removeFromPopupRequest();
 
   input.addEventListener('input', updateHint);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') addSite(); });
@@ -190,6 +191,15 @@ async function initLockedSites() {
         : `${site.host}: ${describeUnlockScope(settings).toLowerCase()}.`, 'success');
       await load();
     });
+  }
+
+  // The popup's "Remove from locked sites" opens this page as sites.html#remove=<siteId>.
+  function removeFromPopupRequest() {
+    const match = location.hash.match(/^#remove=([\w-]+)$/);
+    if (!match) return;
+    history.replaceState(null, '', location.pathname);
+    const site = sites.find(s => s.id === match[1]);
+    if (site) removeSite(site);
   }
 
   async function removeSite(site) {
