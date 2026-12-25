@@ -11,6 +11,7 @@
 const EMAILJS_SERVICE_ID  = 'service_em2o2a6';   // ← Replace with your EmailJS service ID
 const EMAILJS_TEMPLATE_ID = 'template_6595ut4';  // ← Replace with your EmailJS template ID
 const EMAILJS_PUBLIC_KEY  = 'R2Yro3gG1FbXS9fJm';   // ← Replace with your EmailJS public key
+const FEEDBACK_URL = 'https://mailrio.vercel.app/api/feedback';
 
 const SECURITY_QUESTIONS = [
   { id: 1,  text: 'What is the name of your first pet?' },
@@ -608,6 +609,18 @@ async function init() {
         }
       };
 
+      // Mailr runs alongside EmailJS during the transition; its failures only log.
+      fetch(FEEDBACK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          app: 'touchlock-extension',
+          type: frCategory.value,
+          message: `[${frCategory.value}]\n${message}\n\nVersion: ${chrome.runtime.getManifest().version}`,
+          email: frEmail.value.trim(),
+          website: ''
+        })
+      }).catch((e) => console.warn('Mailr relay failed', e));
       const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
