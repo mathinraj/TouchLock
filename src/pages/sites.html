@@ -59,14 +59,14 @@
     <section class="sub-card">
       <h2>How locked sites behave</h2>
       <div class="option-row">
-        <label for="site-relock">Lock an unlocked site again</label>
+        <label for="site-relock">After you unlock a site, when should it ask again?</label>
         <select id="site-relock" class="sq-select">
           <option value="tabs-closed">When I leave it or close all its tabs</option>
           <option value="each-visit">Every time I open or reload it</option>
-          <option value="timer-5">5 minutes after unlocking</option>
-          <option value="timer-15">15 minutes after unlocking</option>
-          <option value="timer-30">30 minutes after unlocking</option>
-          <option value="timer-60">1 hour after unlocking</option>
+          <option value="timer-5">After 5 minutes</option>
+          <option value="timer-15">After 15 minutes</option>
+          <option value="timer-30">After 30 minutes</option>
+          <option value="timer-60">After 1 hour</option>
           <option value="browser-lock">Only when the browser locks</option>
         </select>
       </div>
@@ -83,8 +83,8 @@
       </div>
       <div class="toggle-row">
         <div class="toggle-info">
-          <span class="toggle-label">Keep sites locked after unlocking the browser</span>
-          <span class="toggle-desc">On: these sites still need your PIN or fingerprint after you unlock the browser. Off: unlocking the browser opens them too.</span>
+          <span class="toggle-label">Unlock these sites separately, not from the browser lock</span>
+          <span class="toggle-desc">On: unlocking the browser doesn't open these sites. Each one still asks for your PIN or fingerprint. Off: one unlock opens the browser and these sites together. Only matters if the whole browser locks too.</span>
         </div>
         <label class="toggle">
           <input type="checkbox" id="toggle-site-separate" checked>

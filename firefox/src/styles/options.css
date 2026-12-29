@@ -1351,6 +1351,15 @@ body {
 
 .reauth-bio { margin-top: 10px; }
 
+.reauth-forgot {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.reauth-forgot:hover { color: var(--text); text-decoration: underline; }
+
 /* ── Security Questions ────────────────────── */
 
 .sq-group {

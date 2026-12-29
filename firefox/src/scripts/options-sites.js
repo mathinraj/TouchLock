@@ -226,10 +226,10 @@ async function initLockedSites() {
 }
 
 const RELOCK_HINTS = {
-  'tabs-closed':  'Unlocking a site opens it in every tab, including new ones, until you close all its tabs. To be asked in each tab, choose "Every time I open or reload it".',
-  'each-visit':   'Unlocking opens the site in that tab only. Reloading it, opening it in another tab, or coming back to it later asks again. Links inside the site stay open.',
-  'timer':        'Unlocking a site opens it in every tab, including new ones, until the time runs out.',
-  'browser-lock': 'Unlocking a site opens it in every tab, including new ones, until the browser locks or restarts.'
+  'tabs-closed':  'Example: unlock your bank once and it stays open in every tab, including new ones. Close all its tabs and it asks again next time. To be asked in each tab, choose "Every time I open or reload it".',
+  'each-visit':   'Example: unlock your bank and it opens in that tab only. Reloading it, opening it in another tab, or coming back to it later asks again. Links inside the site keep working.',
+  'timer':        'Example: unlock your bank and it stays open in every tab, including new ones, until the time is up. Then it asks again.',
+  'browser-lock': 'Example: unlock your bank once and it stays open in every tab until the browser locks or restarts.'
 };
 
 function encodeRelock(settings) {

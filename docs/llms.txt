@@ -30,11 +30,8 @@ Key facts:
 - [Homepage](https://touchlock.vercel.app/): features, live lock demo, privacy and install options
 - [Privacy policy](https://touchlock.vercel.app/privacy.html)
 - [Changelog](https://touchlock.vercel.app/changelog.html): release notes for every version
-- [Feedback tracker](https://touchlock.vercel.app/feedback.html): status of bug reports and feature requests, each fixed or built within 7 days
-- [README](https://github.com/mathinraj/TouchLock/blob/main/README.md): features, permissions and development setup
+- [Feedback tracker](https://touchlock.vercel.app/feedback.html): send a bug report or feature request, and see the status of each, fixed or built within 7 days
 
 ## Optional
 
-- [Source code](https://github.com/mathinraj/TouchLock)
-- [Report an issue](https://github.com/mathinraj/TouchLock/issues)
 - [Developer](https://mathinraj.is-a.dev/)

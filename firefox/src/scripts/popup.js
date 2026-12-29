@@ -78,7 +78,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   btnSetup.addEventListener('click', () => {
-    chrome.runtime.openOptionsPage().catch(() => {});
+    chrome.tabs.create({ url: chrome.runtime.getURL('src/pages/setup.html') }).catch(() => {});
     window.close();
   });
 

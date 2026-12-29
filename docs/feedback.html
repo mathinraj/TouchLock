@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="style.css">
   <style>
     .tracker-hero {
-      padding: 140px 0 60px;
+      padding: 120px 0 28px;
       text-align: center;
     }
 
@@ -66,6 +66,75 @@
       margin-top: 2px;
       font-size: 0.75rem;
       color: var(--color-text-dim);
+    }
+
+    /* ── Send feedback ─────────────────────── */
+
+    .send-wrap { max-width: 560px; }
+
+    .send-card {
+      display: flex;
+      flex-direction: column;
+      padding: 24px;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 4px 24px rgba(20, 22, 27, 0.06);
+    }
+
+    .send-label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .send-field {
+      width: 100%;
+      padding: 11px 14px;
+      margin-bottom: 16px;
+      background: var(--color-bg);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      color: var(--color-text);
+      font-family: var(--font);
+      font-size: 0.875rem;
+      line-height: 1.5;
+      outline: none;
+    }
+
+    textarea.send-field { resize: vertical; min-height: 96px; }
+    .send-field::placeholder { color: var(--color-text-dim); }
+    .send-field:focus {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+
+    .send-hint {
+      margin: -10px 0 12px;
+      font-size: 0.75rem;
+      color: var(--color-text-dim);
+    }
+
+    .send-msg {
+      min-height: 20px;
+      margin-bottom: 10px;
+      font-size: 0.8125rem;
+      text-align: center;
+    }
+    .send-msg.success { color: var(--color-success); }
+    .send-msg.error { color: #dc2626; }
+
+    .send-btn { justify-content: center; }
+
+    .tracker-list-head {
+      padding-top: 64px;
+      text-align: center;
+    }
+
+    .tracker-list-head h2 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
     }
 
     .tracker-empty {
@@ -286,20 +355,43 @@
     <section class="tracker-hero">
       <div class="container">
         <h1>You asked, <span class="gradient-text">we built it</span></h1>
-        <p>Every bug report and feature request from TouchLock users, and what we did about it. Each is fixed or built within 7 days.</p>
-        <div class="tracker-stats" id="summary"></div>
+        <p>Something not working, or missing? Tell us. Every bug is fixed and every request is built within 7 days.</p>
       </div>
+    </section>
+
+    <section class="container send-wrap" id="send">
+      <form class="send-card" id="send-form" novalidate>
+        <label class="send-label" for="send-type">Type</label>
+        <select class="send-field" id="send-type">
+          <option value="bug">Bug report</option>
+          <option value="feature">Feature request</option>
+          <option value="improvement">Improvement</option>
+        </select>
+
+        <label class="send-label" for="send-message">What happened, or what do you need?</label>
+        <textarea class="send-field" id="send-message" rows="4" placeholder="e.g. what you were doing, what went wrong, and which browser you use"></textarea>
+
+        <label class="send-label" for="send-email">Your email (optional)</label>
+        <input class="send-field" type="email" id="send-email" placeholder="you@example.com" autocomplete="email">
+        <p class="send-hint">We'll email you once it's fixed or built. We won't use it for anything else.</p>
+
+        <p class="send-msg" id="send-msg" role="status"></p>
+        <button type="submit" class="btn btn-primary send-btn" id="send-btn">
+          <i class="fa-solid fa-paper-plane"></i>
+          Send feedback
+        </button>
+      </form>
+    </section>
+
+    <section class="container tracker-list-head">
+      <h2>What you've asked for so far</h2>
+      <div class="tracker-stats" id="summary"></div>
     </section>
 
     <section class="timeline container" id="fb-list"></section>
 
     <section class="container tracker-cta">
-      <p>Something not working, or missing? Tell us. Leave your email and we'll let you know when it's done.</p>
       <div class="tracker-cta-actions">
-        <a href="https://github.com/mathinraj/TouchLock/issues/new" target="_blank" rel="noopener" class="btn btn-primary">
-          <i class="fa-solid fa-comment-dots"></i>
-          Send feedback
-        </a>
         <a href="changelog.html" class="btn btn-secondary">
           <i class="fa-solid fa-clock-rotate-left"></i>
           View changelog
@@ -315,9 +407,8 @@
         <span>TouchLock</span>
       </div>
       <div class="footer-links">
-        <a href="https://github.com/mathinraj/TouchLock" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> GitHub</a>
         <a href="changelog.html"><i class="fa-solid fa-tag"></i> Changelog</a>
-        <a href="https://github.com/mathinraj/TouchLock/issues" target="_blank" rel="noopener"><i class="fa-solid fa-bug"></i> Report a Bug</a>
+        <a href="#send"><i class="fa-solid fa-bug"></i> Report a Bug</a>
       </div>
       <p class="footer-copy">Made by <a href="https://mathinraj.is-a.dev/" target="_blank" rel="noopener">Mathinraj 💚</a></p>
     </div>
@@ -443,6 +534,54 @@
         items.forEach(i => list.appendChild(renderItem(i)));
       }
       renderSummary();
+    })();
+
+    (function () {
+      const form  = document.getElementById('send-form');
+      const btn   = document.getElementById('send-btn');
+      const msgEl = document.getElementById('send-msg');
+      const show  = (text, kind) => { msgEl.textContent = text; msgEl.className = `send-msg ${kind}`; };
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const type    = document.getElementById('send-type').value;
+        const message = document.getElementById('send-message').value.trim();
+        const email   = document.getElementById('send-email').value.trim();
+
+        if (message.length < 10) return show('Please write at least 10 characters.', 'error');
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          return show('That email address doesn\'t look right — fix it or leave it empty.', 'error');
+        }
+
+        btn.disabled = true;
+        show('Sending…', '');
+        try {
+          const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              service_id:  'service_em2o2a6',
+              template_id: 'template_6595ut4',
+              user_id:     'R2Yro3gG1FbXS9fJm',
+              template_params: {
+                from_email: email || 'Not provided',
+                category:   type,
+                message:    `${message}\n\nSent from the website feedback page.\nUser agent: ${navigator.userAgent}`,
+                timestamp:  new Date().toISOString(),
+                version:    'website'
+              }
+            })
+          });
+          if (!res.ok) throw new Error(`Status ${res.status}`);
+          form.reset();
+          show(email
+            ? 'Thank you! We\'ll email you as soon as it\'s done.'
+            : 'Thank you! It will show up in the list below once we pick it up.', 'success');
+        } catch (_) {
+          show('Failed to send. Please try again.', 'error');
+        }
+        btn.disabled = false;
+      });
     })();
   </script>
 

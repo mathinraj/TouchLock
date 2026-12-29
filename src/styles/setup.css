@@ -1,0 +1,84 @@
+/* ───────────────────────────────────────────────
+   TouchLock – First-run setup (on top of options.css)
+   ─────────────────────────────────────────────── */
+
+.setup-page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 72px 24px 40px;
+  text-align: center;
+}
+
+.setup-logo { margin: 0 auto 20px; }
+
+.setup-page h1 {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  margin-bottom: 8px;
+}
+
+.setup-sub {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-bottom: 28px;
+}
+
+.mode-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.mode-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 22px 20px;
+  text-align: left;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--bg-card);
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s;
+}
+
+.mode-choice:hover,
+.mode-choice:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-glow);
+  transform: translateY(-2px);
+  outline: none;
+}
+
+.mode-emoji { font-size: 26px; }
+.mode-choice strong { font-size: 16px; }
+.mode-choice span:last-child { font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+
+.setup-card {
+  width: 420px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.wizard-step-count {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+
+.setup-step .sq-group,
+.setup-step .toggle-row,
+.setup-step .field-inline { text-align: left; }
+
+.setup-step .msg { margin: 4px 0 10px; }
+.setup-full { width: 100%; }
+
+@media (max-width: 520px) {
+  .mode-choices { grid-template-columns: 1fr; }
+}

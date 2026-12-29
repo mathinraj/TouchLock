@@ -13,21 +13,6 @@ const EMAILJS_TEMPLATE_ID = 'template_6595ut4';  // ← Replace with your EmailJ
 const EMAILJS_PUBLIC_KEY  = 'R2Yro3gG1FbXS9fJm';   // ← Replace with your EmailJS public key
 const FEEDBACK_URL = 'https://mailrio.vercel.app/api/feedback';
 
-const SECURITY_QUESTIONS = [
-  { id: 1,  text: 'What is the name of your first pet?' },
-  { id: 2,  text: 'What was the name of your first school?' },
-  { id: 3,  text: 'In what city were you born?' },
-  { id: 4,  text: 'What was your childhood nickname?' },
-  { id: 6,  text: 'What is the name of your favorite childhood friend?' },
-  { id: 9,  text: 'What was the name of your first animal or toy?' },
-  { id: 10, text: 'What is your favorite sports team?' },
-  { id: 13, text: 'What was the name of your first employer?' },
-  { id: 14, text: 'In what city did you have your first job?' }
-];
-
-const MIN_PIN = 4;
-const MAX_PIN = 10;
-
 document.addEventListener('DOMContentLoaded', init);
 
 async function init() {
@@ -84,7 +69,7 @@ async function init() {
   const btnWhatsNew   = document.getElementById('btn-whats-new');
   const whatsNewDot   = document.getElementById('whats-new-dot');
 
-  populateQuestionDropdowns();
+  fillQuestionSelects(sqSelects);
   await loadLockSettings();
   await loadSitesSummary();
   await loadWhatsNew();
@@ -92,6 +77,7 @@ async function init() {
   if (!hasUpdate) await loadRateBanner();
   await refreshStatus();
   await initTelemetrySettings();
+  await promptSecurityQuestions(false);
 
   // ── Privacy link (the switch lives on privacy.html) ─
 
@@ -123,12 +109,9 @@ async function init() {
     const p1 = pin1.value.trim();
     const p2 = pin2.value.trim();
 
-    if (!/^\d+$/.test(p1) || p1.length < MIN_PIN || p1.length > MAX_PIN) {
-      showMsg(pinMsg, `PIN must be ${MIN_PIN}–${MAX_PIN} digits.`, 'error');
-      return;
-    }
-    if (p1 !== p2) {
-      showMsg(pinMsg, 'PINs do not match.', 'error');
+    const invalid = pinError(p1, p2);
+    if (invalid) {
+      showMsg(pinMsg, invalid, 'error');
       return;
     }
 
@@ -143,16 +126,7 @@ async function init() {
     // Both PINs must stay the same length, or the lock screen would give the duress PIN away.
     const turnOffDuress = duress.enabled && duress.pinLength !== p1.length;
 
-    const salt = crypto.randomUUID();
-    const hash = await hashValue(p1, salt);
-
-    await chrome.storage.local.set({
-      pinHash: hash,
-      pinSalt: salt,
-      pinLength: p1.length,
-      lastPinUnlockAt: Date.now(),
-      setupComplete: true
-    });
+    await storePin(p1);
     if (turnOffDuress) {
       await chrome.storage.local.set({ duressConfig: { enabled: false, mode: duress.mode, sites: duress.sites } });
       chrome.permissions.remove({ permissions: DURESS_ALL_PERMISSIONS }, () => void chrome.runtime.lastError);
@@ -168,7 +142,23 @@ async function init() {
       ? 'PIN saved. Your duress PIN was turned off because it no longer has the same number of digits. Set it up again in Duress PIN.'
       : 'PIN saved successfully.', 'success');
     await refreshStatus();
+    await promptSecurityQuestions(true);
   });
+
+  // Without recovery questions a forgotten PIN can only be fixed by removing TouchLock.
+  async function promptSecurityQuestions(scroll) {
+    const { pinHash, webauthnRegistered, securityQuestionsConfigured } =
+      await chrome.storage.local.get(['pinHash', 'webauthnRegistered', 'securityQuestionsConfigured']);
+    if (!(pinHash || webauthnRegistered) || securityQuestionsConfigured) return;
+    const section = document.getElementById('section-sq');
+    section.querySelector('.collapsible-body').classList.add('expanded');
+    section.querySelector('.collapsible-header .chevron').classList.add('open');
+    showMsg(sqMsg, 'Next: set up your security questions. If you forget your PIN, they are the only way to unlock TouchLock without removing it.', 'info');
+    if (scroll) {
+      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      flashSetting(section);
+    }
+  }
 
   // ── Save Security Questions ────────────────
 
@@ -176,41 +166,15 @@ async function init() {
     const selectedIds = sqSelects.map(s => s.value);
     const answers     = sqAnswers.map(a => a.value.trim());
 
-    if (selectedIds.some(id => !id)) {
-      showMsg(sqMsg, 'Please select all 3 questions.', 'error');
-      return;
-    }
-
-    const uniqueIds = new Set(selectedIds);
-    if (uniqueIds.size < 3) {
-      showMsg(sqMsg, 'Each question must be different.', 'error');
-      return;
-    }
-
-    if (answers.some(a => a.length < 2)) {
-      showMsg(sqMsg, 'Each answer must be at least 2 characters.', 'error');
+    const invalid = securityQuestionsError(selectedIds, answers);
+    if (invalid) {
+      showMsg(sqMsg, invalid, 'error');
       return;
     }
 
     if (!(await requireAuth('Changing your security questions', { critical: true }))) return;
 
-    const stored = [];
-    for (let i = 0; i < 3; i++) {
-      const q = SECURITY_QUESTIONS.find(q => String(q.id) === selectedIds[i]);
-      const salt = crypto.randomUUID();
-      const hash = await hashValue(answers[i].toLowerCase(), salt);
-      stored.push({
-        questionId: q.id,
-        questionText: q.text,
-        answerHash: hash,
-        answerSalt: salt
-      });
-    }
-
-    await chrome.storage.local.set({
-      securityQuestions: stored,
-      securityQuestionsConfigured: true
-    });
+    await storeSecurityQuestions(selectedIds, answers);
 
     sqAnswers.forEach(a => a.value = '');
     showMsg(sqMsg, 'Security questions saved successfully.', 'success');
@@ -237,20 +201,9 @@ async function init() {
   }
 
   btnRegBio.addEventListener('click', async () => {
-    if (bioUnavailable) {
-      showMsg(bioMsg, bioUnavailable, 'error');
-      return;
-    }
-
-    if (!window.PublicKeyCredential) {
-      showMsg(bioMsg, 'WebAuthn is not supported in this browser.', 'error');
-      return;
-    }
-
-    const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => false);
-    if (!available) {
-      telemetryTrack('biometric_unavailable');
-      showMsg(bioMsg, noBiometricsHelp(), 'error');
+    const blocker = await biometricBlocker();
+    if (blocker) {
+      showMsg(bioMsg, blocker, 'error');
       return;
     }
 
@@ -261,78 +214,16 @@ async function init() {
 
     try {
       showMsg(bioMsg, 'Waiting for biometric verification…' + WEBAUTHN_PROMPT_HINT, 'success');
-
-      const challenge = new Uint8Array(32);
-      crypto.getRandomValues(challenge);
-
-      const userId = new Uint8Array(16);
-      crypto.getRandomValues(userId);
-
-      const credential = await navigator.credentials.create({
-        publicKey: {
-          challenge,
-          rp: {
-            name: 'TouchLock Extension',
-            id: getRpId()
-          },
-          user: {
-            id: userId,
-            name: 'touchlock-user',
-            displayName: 'TouchLock User'
-          },
-          pubKeyCredParams: [
-            { alg: -7,   type: 'public-key' },
-            { alg: -257, type: 'public-key' }
-          ],
-          authenticatorSelection: {
-            authenticatorAttachment: 'platform',
-            userVerification: 'required',
-            residentKey: 'preferred'
-          },
-          timeout: 60000,
-          attestation: 'none'
-        }
-      });
-
-      const credentialId = bufferToBase64(credential.rawId);
-
-      await chrome.storage.local.set({
-        webauthnCredentialId: credentialId,
-        webauthnRegistered: true,
-        setupComplete: true
-      });
-
+      await registerBiometric();
       showMsg(bioMsg, 'Biometric credential registered successfully!', 'success');
-      telemetryTrack('biometric_registered');
       await refreshStatus();
+      await promptSecurityQuestions(true);
     } catch (err) {
-      telemetryBiometricFailure(err, 'register');
       showMsg(bioMsg, registrationErrorMessage(err), 'error');
     } finally {
       btnRegBio.disabled = false;
     }
   });
-
-  function registrationErrorMessage(err) {
-    const pinNote = 'You can keep using your PIN in the meantime.';
-    if (isWebAuthnBusy(err)) return WEBAUTHN_BUSY_MESSAGE;
-    switch (err && err.name) {
-      case 'NotAllowedError':
-        return `Registration was cancelled or timed out. If no fingerprint prompt appeared, check that ${platformAuthName()} is set up in your system settings, then try again.`;
-      case 'InvalidStateError':
-        return `This device already has a TouchLock credential. Remove old TouchLock passkeys from your system settings, then try again. ${pinNote}`;
-      case 'NotSupportedError':
-        return `This device's fingerprint reader doesn't support what TouchLock needs. ${pinNote}`;
-      case 'AbortError':
-        return 'Registration was interrupted. Try again.';
-      case 'SecurityError':
-        return WEBAUTHN_NEEDS_HOST_ACCESS
-          ? 'Registration was blocked. Allow TouchLock to access websites (Add-ons → TouchLock → Permissions), then try again.'
-          : `Your browser blocked fingerprint registration for extensions. Update your browser and try again. ${pinNote}`;
-      default:
-        return `Registration failed (${(err && err.message) || 'unknown error'}). ${pinNote}`;
-    }
-  }
 
   // ── Remove Biometric ─────────────────────────
 
@@ -674,37 +565,6 @@ async function init() {
 
   // ── Helpers ──────────────────────────────────
 
-  function populateQuestionDropdowns() {
-    sqSelects.forEach(sel => {
-      SECURITY_QUESTIONS.forEach(q => {
-        const opt = document.createElement('option');
-        opt.value = q.id;
-        opt.textContent = q.text;
-        sel.appendChild(opt);
-      });
-    });
-
-    // When a question is selected, disable it in the other dropdowns
-    sqSelects.forEach((sel, idx) => {
-      sel.addEventListener('change', () => syncDropdowns());
-    });
-  }
-
-  function syncDropdowns() {
-    const selectedValues = sqSelects.map(s => s.value);
-
-    sqSelects.forEach((sel, idx) => {
-      const options = sel.querySelectorAll('option');
-      options.forEach(opt => {
-        if (!opt.value) return;
-        const takenElsewhere = selectedValues.some(
-          (v, i) => i !== idx && v === opt.value
-        );
-        opt.disabled = takenElsewhere;
-      });
-    });
-  }
-
   async function refreshStatus() {
     const data = await chrome.storage.local.get([
       'pinHash', 'webauthnRegistered', 'securityQuestionsConfigured', 'setupComplete',
@@ -756,57 +616,6 @@ async function init() {
     }
     setStatus(lockStatus, parts.join(' · '), data.lockOnStartup !== false || data.idleLockEnabled ? 'green' : 'gray');
   }
-}
-
-// ── Utility functions ─────────────────────────
-
-function platformAuthName() {
-  const ua = navigator.userAgent;
-  if (/Windows/.test(ua)) return 'Windows Hello';
-  if (/Mac OS X|Macintosh/.test(ua)) return 'Touch ID';
-  return 'fingerprint unlock';
-}
-
-function noBiometricsHelp() {
-  const ua = navigator.userAgent;
-  const pinNote = 'Until then, your TouchLock PIN locks and unlocks the browser just as well.';
-  if (/Windows/.test(ua)) {
-    return `Windows Hello isn't set up on this PC. It works without a fingerprint reader too: set up a Windows PIN or face sign-in in Windows Settings › Accounts › Sign-in options, then reload this page. ${pinNote}`;
-  }
-  if (/Mac OS X|Macintosh/.test(ua)) {
-    return `Touch ID isn't available. If this Mac has Touch ID, add a fingerprint in System Settings › Touch ID & Password, then reload this page. ${pinNote}`;
-  }
-  if (/CrOS/.test(ua)) {
-    return `No fingerprint unlock found. Set it up in ChromeOS Settings › Security and privacy › Lock screen, then reload this page. ${pinNote}`;
-  }
-  return 'This device has no fingerprint reader your browser can use. Your TouchLock PIN locks and unlocks the browser just as well.';
-}
-
-function getRpId() {
-  return WEBAUTHN_RP_ID;
-}
-
-async function hashValue(value, salt) {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(salt + value);
-  const buf = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(buf))
-    .map(b => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
-function bufferToBase64(buffer) {
-  const bytes = new Uint8Array(buffer);
-  let binary = '';
-  bytes.forEach(b => binary += String.fromCharCode(b));
-  return btoa(binary);
-}
-
-function getPinStrength(length) {
-  if (length <= 4)  return { level: 'weak',   label: 'Weak' };
-  if (length <= 5)  return { level: 'fair',   label: 'Fair' };
-  if (length <= 7)  return { level: 'good',   label: 'Good' };
-  return                    { level: 'strong', label: 'Strong' };
 }
 
 const REVIEW_URLS = {
@@ -984,19 +793,9 @@ setStatus = function(el, text, color) {
       desc: 'This bar tracks your security setup at a glance. Each circle turns green as you complete a step — PIN, Biometrics, Recovery, and Lock Behavior. Complete all four to fully protect your browser profile.'
     },
     {
-      target: '#section-pin',
-      title: '🔒 PIN Lock',
-      desc: 'Start here! Create a 4–10 digit PIN as your secure fallback unlock method. This is required to activate browser locking. A longer PIN means stronger security — aim for 6+ digits for the best protection.'
-    },
-    {
-      target: '#section-bio',
-      title: '👆 Biometric Authentication',
-      desc: 'Register your fingerprint via Touch ID (Mac) or Windows Hello (PC) for instant, one-touch unlocking. No need to type your PIN every time — your biometric data stays securely on your device and is never transmitted. Optionally, require your PIN every few hours for extra safety.'
-    },
-    {
-      target: '#section-sq',
-      title: '🛟 Recovery Questions',
-      desc: 'Your safety net! Expand this section to select 3 security questions and provide answers. If you ever forget your PIN, answering any 2 questions correctly will let you reset it and regain access to your browser.'
+      target: '#section-pin, #section-bio, #section-sq',
+      title: '🔐 Your PIN, Fingerprint & Recovery',
+      desc: 'Your PIN, fingerprint and security questions live here. Come back anytime to change your PIN, add or remove your fingerprint, choose how often your PIN is required, or update your security questions.'
     },
     {
       target: '#section-lock',
@@ -1069,14 +868,14 @@ setStatus = function(el, text, color) {
     );
 
     const step = activeSteps[index];
-    const targetEl = document.querySelector(step.target);
-    if (!targetEl) { endTour(); return; }
+    const targets = [...document.querySelectorAll(step.target)];
+    if (!targets.length) { endTour(); return; }
 
     if (step.target !== '#sidebar') {
-      targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      targets[0].scrollIntoView({ behavior: 'smooth', block: targets.length > 1 ? 'start' : 'center' });
     }
 
-    targetEl.classList.add('tour-highlight');
+    targets.forEach(el => el.classList.add('tour-highlight'));
 
     titleEl.textContent = step.title;
     descEl.textContent  = step.desc;
@@ -1091,11 +890,20 @@ setStatus = function(el, text, color) {
     tooltip.offsetHeight;
     tooltip.style.animation = '';
 
-    setTimeout(() => positionTooltip(targetEl, step), 380);
+    setTimeout(() => positionTooltip(targets, step), 380);
   }
 
-  function positionTooltip(targetEl, step) {
-    const rect     = targetEl.getBoundingClientRect();
+  // A step can highlight several sections; the tooltip sits beside all of them.
+  function positionTooltip(targets, step) {
+    const rects    = targets.map(el => el.getBoundingClientRect());
+    const rect     = {
+      top:    Math.min(...rects.map(r => r.top)),
+      bottom: Math.max(...rects.map(r => r.bottom)),
+      left:   Math.min(...rects.map(r => r.left)),
+      right:  Math.max(...rects.map(r => r.right))
+    };
+    rect.height = rect.bottom - rect.top;
+    rect.width  = rect.right - rect.left;
     const tW       = Math.min(360, window.innerWidth - 32);
     const pad      = 16;
 
@@ -1127,8 +935,8 @@ setStatus = function(el, text, color) {
   function repositionCurrent() {
     const step = activeSteps[currentStep];
     if (!step) return;
-    const targetEl = document.querySelector(step.target);
-    if (targetEl) positionTooltip(targetEl, step);
+    const targets = [...document.querySelectorAll(step.target)];
+    if (targets.length) positionTooltip(targets, step);
   }
 
   function startTour() {

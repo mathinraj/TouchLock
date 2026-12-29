@@ -11,7 +11,7 @@
 
   ['btn-setup', 'btn-setup-bottom'].forEach((id) => {
     document.getElementById(id).addEventListener('click', () => {
-      chrome.tabs.update({ url: chrome.runtime.getURL('src/pages/options.html') }).catch(() => {});
+      chrome.tabs.update({ url: chrome.runtime.getURL('src/pages/setup.html') }).catch(() => {});
     });
   });
 

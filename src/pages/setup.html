@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Set up TouchLock</title>
+  <link rel="stylesheet" href="../styles/options.css">
+  <link rel="stylesheet" href="../styles/setup.css">
+</head>
+<body>
+  <main class="setup-page">
+    <img src="../../icons/icon.svg" width="56" height="56" alt="TouchLock" class="setup-logo">
+    <h1 id="mode-question">What do you want to lock?</h1>
+    <p class="setup-sub">Pick one. You can change it anytime in Settings.</p>
+
+    <div class="mode-choices" role="group" aria-labelledby="mode-question">
+      <button class="mode-choice" data-mode="browser">
+        <span class="mode-emoji" aria-hidden="true">🖥️</span>
+        <strong>The whole browser</strong>
+        <span>Locks every time the browser starts. You can also lock it after you've been away.</span>
+      </button>
+      <button class="mode-choice" data-mode="sites">
+        <span class="mode-emoji" aria-hidden="true">🌐</span>
+        <strong>Just some sites</strong>
+        <span>The browser stays open. Only the sites you pick, like your bank or email, ask to unlock.</span>
+      </button>
+    </div>
+  </main>
+
+  <div class="reauth-overlay hidden" id="wizard">
+    <div class="reauth-card setup-card" role="dialog" aria-modal="true" aria-labelledby="wizard-title">
+      <p class="wizard-step-count" id="wizard-progress"></p>
+
+      <!-- PIN -->
+      <section class="setup-step" data-step="pin">
+        <h3 class="reauth-title" id="wizard-title">Create your PIN</h3>
+        <p class="reauth-reason">4–10 digits. You'll use it to unlock, and whenever your fingerprint isn't available.</p>
+        <input type="password" class="reauth-pin" id="pin1" inputmode="numeric" pattern="[0-9]*"
+               maxlength="10" autocomplete="off" placeholder="Enter a PIN" aria-label="PIN">
+        <input type="password" class="reauth-pin" id="pin2" inputmode="numeric" pattern="[0-9]*"
+               maxlength="10" autocomplete="off" placeholder="Enter it again" aria-label="Confirm PIN">
+        <div class="msg" id="pin-msg"></div>
+        <div class="btn-row">
+          <button class="btn btn-secondary" id="pin-back">Back</button>
+          <button class="btn btn-primary" id="pin-save">Continue</button>
+        </div>
+      </section>
+
+      <!-- Biometrics -->
+      <section class="setup-step hidden" data-step="bio">
+        <h3 class="reauth-title">Unlock with <span id="bio-name">your fingerprint</span></h3>
+        <p class="reauth-reason">One touch instead of typing your PIN. Your fingerprint never leaves your device.</p>
+        <div class="msg" id="bio-msg"></div>
+        <div class="btn-row">
+          <button class="btn btn-secondary" id="bio-skip">Skip</button>
+          <button class="btn btn-primary" id="bio-register">Set it up</button>
+        </div>
+      </section>
+
+      <!-- Security questions -->
+      <section class="setup-step hidden" data-step="sq">
+        <h3 class="reauth-title">Security questions</h3>
+        <p class="reauth-reason">If you ever forget your PIN, answering 2 of these lets you set a new one. Without them, the only way back in is to remove TouchLock.</p>
+        <div class="sq-group">
+          <div class="sq-item">
+            <label for="sq-select-1">Question 1</label>
+            <select class="sq-select" id="sq-select-1"><option value="">— Choose a question —</option></select>
+            <input type="text" class="sq-answer" id="sq-answer-1" placeholder="Your answer" autocomplete="off" aria-label="Answer 1">
+          </div>
+          <div class="sq-item">
+            <label for="sq-select-2">Question 2</label>
+            <select class="sq-select" id="sq-select-2"><option value="">— Choose a question —</option></select>
+            <input type="text" class="sq-answer" id="sq-answer-2" placeholder="Your answer" autocomplete="off" aria-label="Answer 2">
+          </div>
+          <div class="sq-item">
+            <label for="sq-select-3">Question 3</label>
+            <select class="sq-select" id="sq-select-3"><option value="">— Choose a question —</option></select>
+            <input type="text" class="sq-answer" id="sq-answer-3" placeholder="Your answer" autocomplete="off" aria-label="Answer 3">
+          </div>
+        </div>
+        <div class="msg" id="sq-msg"></div>
+        <button class="btn btn-primary setup-full" id="sq-save">Save and continue</button>
+      </section>
+
+      <!-- Lock options (whole browser only) -->
+      <section class="setup-step hidden" data-step="lock">
+        <h3 class="reauth-title">When should it lock?</h3>
+        <p class="reauth-reason">Press <span id="shortcut-key">Alt + L</span> to lock anytime.</p>
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="toggle-label">Lock when the browser starts</span>
+            <span class="toggle-desc">Asks to unlock every time you open it</span>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="toggle-startup" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="toggle-label">Lock when I'm away</span>
+            <span class="toggle-desc">Locks after no keyboard or mouse use</span>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="toggle-idle">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="field-inline hidden" id="idle-field">
+          <label for="idle-timeout">Lock after</label>
+          <select id="idle-timeout" class="sq-select">
+            <option value="60">1 minute</option>
+            <option value="300" selected>5 minutes</option>
+            <option value="900">15 minutes</option>
+            <option value="1800">30 minutes</option>
+            <option value="3600">1 hour</option>
+          </select>
+        </div>
+        <button class="btn btn-primary setup-full" id="lock-finish">Finish</button>
+      </section>
+    </div>
+  </div>
+
+  <script src="../scripts/telemetry.js"></script>
+  <script src="../scripts/webauthn-config.js"></script>
+  <script src="../scripts/settings-common.js"></script>
+  <script src="../scripts/credentials.js"></script>
+  <script src="../scripts/setup.js"></script>
+</body>
+</html>

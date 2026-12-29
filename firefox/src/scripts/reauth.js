@@ -12,8 +12,8 @@ let reauthDialog = null;
 // Resolves true when the user proved it's them (or nothing is set up yet).
 // Critical changes (PIN, biometrics, recovery, duress, reset) ignore "Don't ask again for…".
 async function requireAuth(reason, { critical = false } = {}) {
-  const { pinHash, pinLength, webauthnRegistered, webauthnCredentialId } =
-    await chrome.storage.local.get(['pinHash', 'pinLength', 'webauthnRegistered', 'webauthnCredentialId']);
+  const { pinHash, pinLength, webauthnRegistered, webauthnCredentialId, securityQuestionsConfigured } =
+    await chrome.storage.local.get(['pinHash', 'pinLength', 'webauthnRegistered', 'webauthnCredentialId', 'securityQuestionsConfigured']);
 
   const bioRegistered = !!(webauthnRegistered && webauthnCredentialId);
   if (!pinHash && !bioRegistered) return true;
@@ -24,7 +24,8 @@ async function requireAuth(reason, { critical = false } = {}) {
   const ok = await showReauthDialog(reason, {
     hasPin: !!pinHash,
     pinLength: pinLength || 6,
-    credentialId: hasBio ? webauthnCredentialId : null
+    credentialId: hasBio ? webauthnCredentialId : null,
+    canRecover: !!(pinHash && securityQuestionsConfigured)
   });
   if (ok) reauthUntil = Date.now() + REAUTH_GRACE_MS;
   return ok;
@@ -52,13 +53,14 @@ function buildReauthDialog() {
         <button class="btn btn-primary" id="reauth-confirm">Confirm</button>
       </div>
       <button class="btn btn-secondary reauth-bio" id="reauth-bio">Use biometrics instead</button>
+      <a href="recovery.html" class="reauth-forgot" id="reauth-forgot">Forgot PIN?</a>
     </div>
   `;
   document.body.appendChild(overlay);
   return overlay;
 }
 
-function showReauthDialog(reason, { hasPin, pinLength, credentialId }) {
+function showReauthDialog(reason, { hasPin, pinLength, credentialId, canRecover }) {
   if (!reauthDialog) reauthDialog = buildReauthDialog();
 
   const overlay    = reauthDialog;
@@ -76,6 +78,7 @@ function showReauthDialog(reason, { hasPin, pinLength, credentialId }) {
   btnConfirm.classList.toggle('hidden', !hasPin);
   btnBio.classList.toggle('hidden', !credentialId);
   btnBio.textContent = hasPin ? 'Use biometrics instead' : 'Verify with biometrics';
+  overlay.querySelector('#reauth-forgot').classList.toggle('hidden', !canRecover);
   msgEl.textContent = '';
   msgEl.className = 'msg';
   overlay.classList.remove('hidden');
