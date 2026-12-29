@@ -6,7 +6,7 @@
 
 **Lock your browser — or just your bank and email sites — with Touch ID, Windows Hello, or a PIN.**
 
-![Version](https://img.shields.io/badge/version-1.9.2-6366f1)
+![Version](https://img.shields.io/badge/version-1.9.3-6366f1)
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-22c55e)
 ![Chrome](https://img.shields.io/badge/Chrome-110%2B-4285F4?logo=googlechrome&logoColor=white)
 ![Edge](https://img.shields.io/badge/Edge-110%2B-0078D7?logo=microsoftedge&logoColor=white)
@@ -40,7 +40,7 @@ Shared computers, open laptops, curious coworkers. TouchLock puts a real lock sc
 **Lock specific sites** <sup>PRO</sup>
 - Keep sites like your bank or email locked even after unlocking the browser
 - Add sites in **Settings → Manage locked sites**, or choose **Add to locked sites** under the ▾ in the toolbar popup
-- Choose when a site locks again: when you leave it (default), every time you open or reload it, after 5–60 minutes, or when the browser locks
+- Choose when an unlocked site asks again: when you leave it (default), every time you open or reload it, after 5–60 minutes, or when the browser locks
 - Unlock or remove a locked site from **Settings → Manage locked sites**
 - Optionally include subdomains — locking `google.com` also covers `mail.google.com`
 - Optionally lock the browser's own Extensions, Settings and Passwords pages, so nobody can turn TouchLock off there
@@ -55,21 +55,20 @@ Shared computers, open laptops, curious coworkers. TouchLock puts a real lock sc
 **Stay in control**
 - Changing your PIN, biometrics, recovery questions, locked sites, or duress PIN requires your PIN or fingerprint
 - Optionally skip the prompt for everyday changes (like removing a locked site) for 30 seconds to 5 minutes after you enter your PIN; PIN, biometrics, recovery and duress changes always ask
-- Forgot your PIN? Answer 2 of your 3 security questions to reset it
+- Forgot your PIN? Answer 2 of your 3 security questions to reset it, from the lock screen or any "Confirm it's you" prompt
 - Search Settings to jump straight to any option (press <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd>)
 - Export your locked sites and lock settings to a file and import them in another browser (your PIN and fingerprint stay put)
-- A guided tour walks you through every setting on first install
+- A guided setup on first install, then a short tour of Settings
 
 ## Getting Started
 
-1. **Install** TouchLock from your browser's store (links above). Settings opens automatically.
-2. **Set a PIN** (4–10 digits).
-3. **Add 3 security questions** so you can reset a forgotten PIN.
-4. **Register biometrics** *(recommended)* — Touch ID or Windows Hello. No fingerprint reader? Windows Hello also works with a Windows PIN, or just use your TouchLock PIN.
-5. *(Optional)* **Lock specific sites** in **Settings → Lock Specific Sites**.
-6. *(Optional)* **Set a duress PIN** in **Settings → Duress PIN**, for when someone forces you to unlock.
-
-That's it — your browser locks the next time it starts.
+1. **Install** TouchLock from your browser's store (links above). The welcome page opens automatically; click **Set up**.
+2. **Choose what to lock:** the whole browser, or just some sites.
+3. **Set a PIN** (4–10 digits).
+4. **Register biometrics** *(optional)* — Touch ID or Windows Hello. No fingerprint reader? Windows Hello also works with a Windows PIN, or skip it and use your TouchLock PIN.
+5. **Add 3 security questions** so you can reset a forgotten PIN.
+6. **Whole browser:** choose whether it locks on startup and when you're away. **Just some sites:** add the sites to lock.
+7. *(Optional)* **Set a duress PIN** in **Settings → Duress PIN**, for when someone forces you to unlock.
 
 ## Browser Support
 
@@ -105,7 +104,7 @@ That's it — your browser locks the next time it starts.
 
 ## Feedback
 
-Every bug report and feature request is fixed or built within 7 days. Follow progress on the [feedback tracker](https://touchlock.vercel.app/feedback.html), use **Request a Feature** in Settings, or [open an issue](https://github.com/mathinraj/TouchLock/issues).
+Every bug report and feature request is fixed or built within 7 days. Follow progress on the [feedback tracker](https://touchlock.vercel.app/feedback.html), use **Request a Feature** in Settings, or [send feedback on the website](https://touchlock.vercel.app/feedback.html#send).
 
 ## Development
 
@@ -120,6 +119,13 @@ To run TouchLock from source:
 <summary><strong>Version history</strong></summary>
 
 Full release notes: [touchlock.vercel.app/changelog.html](https://touchlock.vercel.app/changelog.html) · [GitHub Releases](https://github.com/mathinraj/TouchLock/releases)
+
+**v1.9.3**
+- Guided setup: choose the whole browser or just some sites, then set your PIN, fingerprint (optional) and security questions step by step
+- Security questions are part of setup, with 8 more common questions to choose from
+- "Forgot PIN?" in every "Confirm it's you" prompt
+- Clearer wording for when locked sites ask again, and for unlocking them separately from the browser
+- The Settings tour shows PIN, fingerprint and security questions in one step
 
 **v1.9.2**
 - Unlock as soon as you finish typing your PIN (optional), with a quick unlock animation

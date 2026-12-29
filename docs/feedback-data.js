@@ -13,6 +13,29 @@
 
 const FEEDBACK_ITEMS = [
   {
+    type: 'bug',
+    title: 'Locked out after forgetting the PIN',
+    feedback: 'It automatically locked and I forgot my password, and I was locked until I removed it completely from the Chrome extension.',
+    source: 'User request',
+    browser: 'Chrome',
+    reportedOn: '2026-12-29',
+    status: 'rolling-out',
+    resolution: 'Security questions were optional, so a forgotten PIN left no way back in. Setup now asks for them right after your PIN and fingerprint, Settings opens them for anyone who skipped them, and every "Confirm it\'s you" prompt has a Forgot PIN? link.',
+    version: '1.9.3',
+    resolvedOn: '2026-12-29'
+  },
+  {
+    type: 'improvement',
+    title: 'Lock only personal sites, not the whole browser',
+    feedback: 'I used to keep it to lock my personal accounts when in public, but I take good care of my laptop and never leave it open, so it\'s just a pain to keep unlocking it each time I want to use it.',
+    source: 'User request',
+    reportedOn: '2026-12-29',
+    status: 'rolling-out',
+    resolution: 'Setup now starts by asking whether to lock the whole browser or just some sites. Choosing "Just some sites" turns off the startup lock and takes you straight to adding the sites. Already installed? Turn off Lock on startup in Settings and add your sites under Lock Specific Sites.',
+    version: '1.9.3',
+    resolvedOn: '2026-12-29'
+  },
+  {
     type: 'feature',
     title: 'Keyboard shortcut to lock the current tab',
     feedback: 'Is it possible to create an extension shortcut for locking the current tab, just like there is already a shortcut for locking the browser itself (that includes all the current tabs)?',
