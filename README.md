@@ -112,7 +112,7 @@ To run TouchLock from source:
 
 1. Clone the repository.
 2. Open your browser's extensions page and turn on **Developer mode**:
-   - Chrome / Edge / Brave: `chrome://extensions`, `edge://extensions`, `brave://extensions` → **Load unpacked** → select the repository root.
+   - Chrome / Edge / Brave: `chrome://extensions`, `edge://extensions`, `brave://extensions` → **Load unpacked** → select the `chrome` folder.
    - Firefox: `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on** → select `firefox/manifest.json`.
 
 <details>

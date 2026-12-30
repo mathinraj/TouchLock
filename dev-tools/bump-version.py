@@ -14,12 +14,12 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # (file, text with {v} for the version). Each must match exactly once.
 TARGETS = [
-    ("manifest.json", '"version": "{v}"'),
+    ("chrome/manifest.json", '"version": "{v}"'),
     ("firefox/manifest.json", '"version": "{v}"'),
     ("README.md", "badge/version-{v}-"),
     ("docs/index.html", '"softwareVersion": "{v}"'),
 ]
-for base in ("src", "firefox/src"):
+for base in ("chrome/src", "firefox/src"):
     TARGETS += [
         (f"{base}/pages/options.html", "TouchLock v{v} ·"),
         (f"{base}/pages/welcome.html", "v{v} · Free"),
@@ -30,9 +30,9 @@ VERSION_RE = re.compile(r"^\d+(\.\d+){0,3}$")  # what Chrome/Firefox accept
 
 
 def current_version():
-    m = re.search(r'"version":\s*"([^"]+)"', (ROOT / "manifest.json").read_text())
+    m = re.search(r'"version":\s*"([^"]+)"', (ROOT / "chrome/manifest.json").read_text())
     if not m:
-        sys.exit("Could not read the current version from manifest.json")
+        sys.exit("Could not read the current version from chrome/manifest.json")
     return m.group(1)
 
 

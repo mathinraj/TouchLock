@@ -69,8 +69,8 @@ fi
 
 # ── Read version from the selected branch ──────────
 
-VERSION=$(python3 -c "import json; print(json.load(open('manifest.json'))['version'])")
-CONFIG_FILE="src/scripts/config.js"
+VERSION=$(python3 -c "import json; print(json.load(open('chrome/manifest.json'))['version'])")
+CONFIG_FILE="chrome/src/scripts/config.js"
 FIREFOX_CONFIG_FILE="firefox/src/scripts/config.js"
 
 rm -f "$REPO_ROOT"/touchlock-for-*.zip
@@ -85,12 +85,14 @@ echo "[1/3] Chrome Web Store ..."
 echo "var TOUCHLOCK_STORE = 'chrome';" > "$CONFIG_FILE"
 
 CHROME_ZIP="$REPO_ROOT/touchlock-for-chrome-${VERSION}.zip"
+cd "$REPO_ROOT/chrome"
 zip -r "$CHROME_ZIP" \
   manifest.json \
   icons/icon-16.png icons/icon-48.png icons/icon-128.png icons/icon.svg \
   src/ \
   -x "*.DS_Store" > /dev/null
 
+cd "$REPO_ROOT"
 echo "  → $CHROME_ZIP ($(du -h "$CHROME_ZIP" | cut -f1))"
 
 # ── Edge ───────────────────────────────────────────
@@ -99,12 +101,14 @@ echo "[2/3] Edge Add-ons ..."
 echo "var TOUCHLOCK_STORE = 'edge';" > "$CONFIG_FILE"
 
 EDGE_ZIP="$REPO_ROOT/touchlock-for-edge-${VERSION}.zip"
+cd "$REPO_ROOT/chrome"
 zip -r "$EDGE_ZIP" \
   manifest.json \
   icons/icon-16.png icons/icon-48.png icons/icon-128.png icons/icon.svg \
   src/ \
   -x "*.DS_Store" > /dev/null
 
+cd "$REPO_ROOT"
 echo "  → $EDGE_ZIP ($(du -h "$EDGE_ZIP" | cut -f1))"
 
 # Reset Chrome config back to default
