@@ -6,7 +6,7 @@
 
 **Lock your browser — or just your bank and email sites — with Touch ID, Windows Hello, or a PIN.**
 
-![Version](https://img.shields.io/badge/version-1.9.3-6366f1)
+![Version](https://img.shields.io/badge/version-1.9.4-6366f1)
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-22c55e)
 ![Chrome](https://img.shields.io/badge/Chrome-110%2B-4285F4?logo=googlechrome&logoColor=white)
 ![Edge](https://img.shields.io/badge/Edge-110%2B-0078D7?logo=microsoftedge&logoColor=white)
@@ -119,6 +119,10 @@ To run TouchLock from source:
 <summary><strong>Version history</strong></summary>
 
 Full release notes: [touchlock.vercel.app/changelog.html](https://touchlock.vercel.app/changelog.html) · [GitHub Releases](https://github.com/mathinraj/TouchLock/releases)
+
+**v1.9.4**
+- Fixes for crashes on browsers without window or shortcut APIs (such as Firefox for Android)
+- Locking no longer fails when a tab is being dragged
 
 **v1.9.3**
 - Guided setup: choose the whole browser or just some sites, then set your PIN, fingerprint (optional) and security questions step by step
