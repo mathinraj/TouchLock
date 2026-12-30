@@ -269,6 +269,8 @@ function telemetryBiometricFailure(err, flow) {
     return;
   }
   telemetryTrack('biometric_failed', { flow, error: name });
+  // The browser refuses WebAuthn for this extension page (an environment limit); the user already sees a message.
+  if (name === 'SecurityError') return;
   telemetryCaptureError(err, { area: 'biometric' });
 }
 

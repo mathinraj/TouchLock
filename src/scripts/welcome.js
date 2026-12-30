@@ -17,7 +17,7 @@
 
   const shortcutKey = document.getElementById('shortcut-key');
   if (/Mac/i.test(navigator.platform)) shortcutKey.textContent = 'Control + L';
-  chrome.commands.getAll((cmds) => {
+  if (chrome.commands) chrome.commands.getAll((cmds) => {
     if (chrome.runtime.lastError) return;
     const lockCmd = cmds.find(c => c.name === 'lock-browser');
     if (lockCmd && lockCmd.shortcut) shortcutKey.textContent = lockCmd.shortcut.replace('MacCtrl', 'Control').split('+').join(' + ');

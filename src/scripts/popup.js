@@ -64,7 +64,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  chrome.commands.getAll((cmds) => {
+  if (chrome.commands) chrome.commands.getAll((cmds) => {
     if (chrome.runtime.lastError) return;
     const lockCmd = cmds.find(c => c.name === 'lock-browser');
     if (!lockCmd || !lockCmd.shortcut) return;
@@ -261,7 +261,7 @@ function initSiteMenu(itemId, onSelect) {
 }
 
 function showLockTabShortcut(btn) {
-  chrome.commands.getAll((cmds) => {
+  if (chrome.commands) chrome.commands.getAll((cmds) => {
     if (chrome.runtime.lastError) return;
     const cmd = cmds.find(c => c.name === 'lock-current-tab');
     if (cmd && cmd.shortcut) btn.title += ` (${cmd.shortcut.replace('MacCtrl', 'Ctrl')})`;

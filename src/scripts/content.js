@@ -99,7 +99,7 @@
       activeShortcut = data.lockShortcut || null;
     });
 
-    chrome.commands.getAll((cmds) => {
+    if (chrome.commands) chrome.commands.getAll((cmds) => {
       if (chrome.runtime.lastError) return;
       const lockCmd = cmds.find(c => c.name === 'lock-browser');
       if (lockCmd && lockCmd.shortcut) {

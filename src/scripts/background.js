@@ -102,7 +102,7 @@ async function lockBrowser(reason = 'manual') {
     const hasLockTab = win.tabs.some(t => isLockUrl(t.url) || isLockUrl(t.pendingUrl));
     if (!hasLockTab) {
       try {
-        await chrome.tabs.create({ windowId: win.id, url: LOCK_URL, active: true });
+        await editTab(() => chrome.tabs.create({ windowId: win.id, url: LOCK_URL, active: true }));
       } catch (_) {}
     }
   }
@@ -162,12 +162,13 @@ async function finishUnlock() {
 // window isn't a normal browser window (a popup, DevTools) or none is open.
 async function openTab(url, windowId) {
   try {
-    if (windowId === undefined) {
+    // chrome.windows is missing on Firefox for Android; the browser picks the window then.
+    if (windowId === undefined && chrome.windows) {
       const win = await chrome.windows.getLastFocused({ windowTypes: ['normal'] }).catch(() => null);
       if (!win) return await chrome.windows.create({ url, type: 'normal', focused: true });
       windowId = win.id;
     }
-    return await chrome.tabs.create({ windowId, url, active: true });
+    return await editTab(() => chrome.tabs.create({ windowId, url, active: true }));
   } catch (err) {
     telemetryCaptureError(err, { area: 'open-tab' });
   }
@@ -201,7 +202,7 @@ function enterLockFullscreen(windowId) {
   return fullscreenChain;
 }
 
-chrome.windows.onFocusChanged.addListener(async (windowId) => {
+if (chrome.windows) chrome.windows.onFocusChanged.addListener(async (windowId) => {
   if (windowId === chrome.windows.WINDOW_ID_NONE || !(await getIsLocked())) return;
   const { fullscreenLock } = await chrome.storage.local.get('fullscreenLock');
   if (fullscreenLock !== true) return;
@@ -229,7 +230,7 @@ function restoreLockFullscreen() {
 
 // Esc exits extension-initiated fullscreen; while locked, put the window back.
 // A window that isn't focused is left alone so other apps stay usable.
-if (chrome.windows.onBoundsChanged) {
+if (chrome.windows && chrome.windows.onBoundsChanged) {
   chrome.windows.onBoundsChanged.addListener(async (win) => {
     if (win.state === 'fullscreen' || !win.focused || !(await getIsLocked())) return;
     const { fullscreenLock, lockFullscreenWindows } =
@@ -826,7 +827,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 // ── Keyboard shortcut (quick lock) ───────────
 
-chrome.commands.onCommand.addListener(async (command) => {
+if (chrome.commands) chrome.commands.onCommand.addListener(async (command) => {
   if (!(await isSetupComplete())) return;
   if (await getIsLocked()) return;
   if (command === 'lock-browser') {
@@ -939,7 +940,7 @@ chrome.tabs.onRemoved.addListener(async (_tabId, removeInfo) => {
 });
 
 // Guard 5: New windows while locked get a lock tab
-chrome.windows.onCreated.addListener(async (window) => {
+if (chrome.windows) chrome.windows.onCreated.addListener(async (window) => {
   if (!(await getIsLocked())) return;
   if (window.type !== 'normal') return;
 
