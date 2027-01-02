@@ -442,7 +442,7 @@
         <input type="email" class="feedback-email" id="feedback-email" placeholder="you@example.com" autocomplete="email">
         <p class="email-hint">We'll email you once your bug is fixed or your feature is built. We won't use it for anything else.</p>
 
-        <p class="email-hint">To help us find the problem, your feedback also includes your TouchLock version, browser, operating system and which TouchLock features you had set up. No browsing data, PIN or answers are ever sent.</p>
+        <p class="email-hint">Feedback includes your version, browser, system details, setup status, features, days installed, number of locked sites and unlock counts. No site addresses, PIN or security answers are included.</p>
 
         <div class="feedback-msg" id="feedback-msg"></div>
 
@@ -535,13 +535,18 @@
     const param   = (key, pattern) => (params.get(key) || '').replace(pattern, '').slice(0, 60);
     const version = param('v', /[^0-9.]/g) || 'unknown';
     const browser = param('b', /[^a-z]/g) || 'unknown';
+    const installDay = Number(param('installDay', /\D/g));
+    const today = Math.floor(Date.now() / 86400000);
     const extInfo = {
       browserVersion: param('bv', /[^0-9.]/g),
       os:       param('os', /[^a-z]/g),
       features: param('f', /[^a-z0-9,]/g).split(',').filter(Boolean),
       sites:    param('sites', /\D/g),
       unlocks:  param('unlocks', /\D/g),
-      days:     param('days', /\D/g)
+      siteUnlocks: param('siteUnlocks', /\D/g),
+      tabUnlocks: param('tabUnlocks', /\D/g),
+      setup: param('setup', /[^a-z]/g),
+      days: installDay > 0 && installDay <= today ? String(today - installDay) : param('days', /\D/g)
     };
 
     const FEATURE_LABELS = {
@@ -589,8 +594,11 @@
         'TouchLock: ' + version,
         'Browser: ' + info.browser,
         'OS: ' + info.os,
-        'Used for: ' + (extInfo.days ? extInfo.days + ' day(s)' : 'unknown'),
-        'Unlocks: ' + (extInfo.unlocks || 'unknown'),
+        'Days installed (UTC): ' + (extInfo.days || 'unknown'),
+        'Setup: ' + (extInfo.setup || 'unknown'),
+        'Browser unlocks: ' + (extInfo.unlocks || 'unknown'),
+        'Site unlocks: ' + (extInfo.siteUnlocks || 'unknown'),
+        'Tab unlocks: ' + (extInfo.tabUnlocks || 'unknown'),
         'Set up: ' + (features.length ? features.join(', ') : 'nothing'),
         'Locked sites: ' + (extInfo.sites || '0'),
         'Language / time zone: ' + info.language + ' · ' + info.timeZone,

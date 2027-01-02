@@ -45,9 +45,18 @@ function heldReturnUrl(tabUrl) {
 
 async function holdTab(tabId, url) {
   try {
-    await chrome.tabs.update(tabId, { url: `${LOCK_URL}#${url}` });
+    await editTab(async () => {
+      const tab = await chrome.tabs.get(tabId);
+      if (tab.url !== url || !(await getIsLocked())) return;
+      await chrome.tabs.update(tabId, { url: `${LOCK_URL}#${url}` });
+    });
   } catch (_) {
-    try { await chrome.tabs.remove(tabId); } catch (_) {}
+    if (!(await getIsLocked())) return;
+    injectOverlay(tabId);
+    try {
+      const tab = await chrome.tabs.get(tabId);
+      await focusGuard(tab.windowId);
+    } catch (_) { /* tab or window closed */ }
   }
 }
 
@@ -58,11 +67,13 @@ async function releaseLockTabs({ keepPlain }) {
     if (!isLockUrl(tab.url)) continue;
     const target = heldReturnUrl(tab.url);
     try {
-      if (target) await chrome.tabs.update(tab.id, { url: target });
-      else if (!keepPlain) await chrome.tabs.remove(tab.id);
-    } catch (_) {
-      if (!keepPlain) { try { await chrome.tabs.remove(tab.id); } catch (_) {} }
-    }
+      await editTab(async () => {
+        const current = await chrome.tabs.get(tab.id);
+        if (current.url !== tab.url || current.pendingUrl || await getIsLocked()) return;
+        if (target) await chrome.tabs.update(tab.id, { url: target });
+        else if (!keepPlain && tab.url === LOCK_URL) await chrome.tabs.remove(tab.id);
+      });
+    } catch (_) { /* Keep the return address intact if the browser rejects navigation. */ }
   }
 }
 
@@ -125,8 +136,7 @@ async function unlockBrowser() {
   await chrome.storage.local.set({ isLocked: false });
   await setBrowserLockRule(false);
 
-  const { unlockCount } = await chrome.storage.local.get('unlockCount');
-  await chrome.storage.local.set({ unlockCount: (unlockCount || 0) + 1 });
+  await countUnlock('unlockCount');
 
   setTimeout(() => {
     finishUnlock().catch(err => telemetryCaptureError(err, { area: 'unlock' }));
@@ -637,8 +647,18 @@ const UNINSTALL_URL = 'https://touchlock.vercel.app/uninstall.html';
 const UNINSTALL_URL_KEYS = [
   'pinHash', 'webauthnRegistered', 'securityQuestionsConfigured', 'lockOnStartup',
   'idleLockEnabled', 'idleMediaSettings', 'fullscreenLock', 'pinRequiredEvery',
-  'lockedSites', 'unlockCount', 'installedAt', 'duressConfig'
+  'lockedSites', 'unlockCount', 'siteUnlockCount', 'tabUnlockCount', 'installedAt', 'duressConfig',
+  'setupComplete'
 ];
+
+let countQueue = Promise.resolve();
+function countUnlock(key) {
+  countQueue = countQueue.then(async () => {
+    const data = await chrome.storage.local.get(key);
+    await chrome.storage.local.set({ [key]: (data[key] || 0) + 1 });
+  }).catch(() => {}); // A usage counter must never prevent unlocking.
+  return countQueue;
+}
 
 function browserVersion() {
   const token = { edge: 'Edg', firefox: 'Firefox', chrome: 'Chrome' }[browserName()];
@@ -651,7 +671,7 @@ function featureFlags(data) {
     data.pinHash && 'pin',
     data.webauthnRegistered && 'bio',
     data.securityQuestionsConfigured && 'sq',
-    data.lockOnStartup !== false && 'startup',
+    data.setupComplete && data.lockOnStartup !== false && 'startup',
     data.idleLockEnabled && 'idle',
     data.idleLockEnabled && getIdleMediaSettings(data.idleMediaSettings).enabled && 'video',
     data.fullscreenLock && 'fs',
@@ -674,9 +694,13 @@ async function updateUninstallUrl() {
     os,
     f: features.join(','),
     sites: String(Array.isArray(data.lockedSites) ? data.lockedSites.length : 0),
-    unlocks: String(data.unlockCount || 0)
+    unlocks: String(data.unlockCount || 0),
+    siteUnlocks: String(data.siteUnlockCount || 0),
+    tabUnlocks: String(data.tabUnlockCount || 0),
+    setup: data.setupComplete ? 'complete' : 'incomplete'
   });
-  if (data.installedAt) params.set('days', String(Math.floor((Date.now() - data.installedAt) / 86400000)));
+  // The feedback page computes elapsed calendar days when it opens.
+  if (data.installedAt) params.set('installDay', String(Math.floor(data.installedAt / 86400000)));
 
   try { await chrome.runtime.setUninstallURL(`${UNINSTALL_URL}?${params}`); } catch (_) {}
 }
@@ -814,6 +838,15 @@ function findGuardTab(tabs) {
       || tabs.find(t => isAllowedWhileLocked(t.url));
 }
 
+async function focusGuard(windowId) {
+  await editTab(async () => {
+    const guard = findGuardTab(await chrome.tabs.query({ windowId }));
+    if (!(await getIsLocked())) return;
+    if (guard) await chrome.tabs.update(guard.id, { active: true });
+    else await chrome.tabs.create({ windowId, url: LOCK_URL, active: true });
+  });
+}
+
 // Chrome rejects tab edits while the user is dragging a tab. The guard still has
 // to win, so the edit is tried again shortly after.
 async function editTab(edit) {
@@ -841,13 +874,7 @@ chrome.tabs.onActivated.addListener(async (activeInfo) => {
     const tab = await chrome.tabs.get(activeInfo.tabId);
     if (isAllowedWhileLocked(tab.url) || isAllowedWhileLocked(tab.pendingUrl)) return;
 
-    const windowTabs = await chrome.tabs.query({ windowId: activeInfo.windowId });
-    const guard = findGuardTab(windowTabs);
-    if (guard) {
-      await editTab(() => chrome.tabs.update(guard.id, { active: true }));
-    } else {
-      await editTab(() => chrome.tabs.create({ windowId: activeInfo.windowId, url: LOCK_URL, active: true }));
-    }
+    await focusGuard(activeInfo.windowId);
   } catch (_) {}
 });
 
@@ -883,13 +910,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   injectOverlay(tabId);
 
   try {
-    const windowTabs = await chrome.tabs.query({ windowId: tab.windowId });
-    const guard = findGuardTab(windowTabs);
-    if (guard) {
-      await editTab(() => chrome.tabs.update(guard.id, { active: true }));
-    } else {
-      await editTab(() => chrome.tabs.create({ windowId: tab.windowId, url: LOCK_URL, active: true }));
-    }
+    await focusGuard(tab.windowId);
   } catch (_) {}
 });
 

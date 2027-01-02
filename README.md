@@ -48,7 +48,7 @@ Shared computers, open laptops, curious coworkers. TouchLock puts a real lock sc
 **Unlock your way**
 - Touch ID on macOS or Windows Hello on Windows, triggered automatically
 - A 4–10 digit PIN, always available as a fallback
-- Asks for your PIN every 2 days even if you use your fingerprint, so you don't forget it; choose 1 hour to 2 days, or never <sup>PRO</sup>
+- Optional PIN checks with biometrics: off by default, or choose 1 hour to 2 days during setup or in Settings <sup>PRO</sup>
 - Optionally unlock as soon as you finish typing your PIN, without pressing Enter
 - **Duress PIN** <sup>PRO</sup>: a secret second PIN that unlocks as normal but first erases the history, cookies and site data of sites you choose, or all browsing data
 
@@ -133,7 +133,7 @@ Full release notes: [touchlock.vercel.app/changelog.html](https://touchlock.verc
 
 **v1.9.2**
 - Unlock as soon as you finish typing your PIN (optional), with a quick unlock animation
-- Your PIN is asked for every 2 days by default when you unlock with your fingerprint
+- Introduced periodic PIN checks for biometric unlock (now opt-in)
 - Fixed the lock screen staying on sleeping tabs after unlocking, and the in-page lock screen showing the wrong number of PIN digits
 - Fixed fingerprint unlock occasionally getting stuck on "Waiting for biometric verification"
 - Site locks now apply even while a tab is being dragged

@@ -457,12 +457,21 @@ async function lockTab(tabId) {
     tabLocks[tabId] = { at: Date.now() };
     return true;
   });
-  await dropTabGrant(tabId);
-  await syncSiteRules();
   try {
+    await syncSiteRules();
     await editTab(() => chrome.tabs.update(tabId, { url: `${SITE_LOCK_URL}#${url}` }));
-  } catch (_) {}
-  return { success: true };
+    // tabs.update can resolve before navigation commits (e.g. an unsaved-work prompt).
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const current = await chrome.tabs.get(tabId);
+      if (waitingReturnUrl(current.url) && !current.pendingUrl) {
+        if (await dropTabGrant(tabId)) await syncSiteRules();
+        return { success: true };
+      }
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+  } catch (_) { /* Navigation was rejected or the tab was closed. */ }
+  if (!(tabId in ctx.tabLocks) && await dropTabLock(tabId)) await syncSiteRules();
+  return { success: false, error: 'Could not confirm the tab locked. Check the tab and try again.' };
 }
 
 async function lockActiveTab() {
@@ -628,7 +637,10 @@ async function handleSiteLockMessage(msg, sender, checkPin, checkUnlockPin) {
       if (!isFromSiteLockPage(sender)) return { success: false, error: 'Not allowed.' };
       const result = await checkUnlockPin(msg.pin);
       telemetryTrack(result.success ? 'site_unlocked' : 'unlock_failed', { method: 'pin', target: 'site' });
-      if (result.success) await unlockSite(msg.siteId, sender.tab && sender.tab.id);
+      if (result.success) {
+        await unlockSite(msg.siteId, sender.tab && sender.tab.id);
+        await countUnlock(msg.siteId === TAB_LOCK_ID ? 'tabUnlockCount' : 'siteUnlockCount');
+      }
       return result;
     }
 
@@ -641,6 +653,7 @@ async function handleSiteLockMessage(msg, sender, checkPin, checkUnlockPin) {
       telemetryTrack('site_unlocked', { method: 'biometric', target: 'site' });
       await markAuthenticated();
       await unlockSite(msg.siteId, sender.tab && sender.tab.id);
+      await countUnlock(msg.siteId === TAB_LOCK_ID ? 'tabUnlockCount' : 'siteUnlockCount');
       return { success: true };
 
     // The site lock page couldn't reopen a browser page it just unlocked (Firefox).
@@ -663,7 +676,10 @@ async function handleSiteLockMessage(msg, sender, checkPin, checkUnlockPin) {
     case 'unlockSiteFromSettings': {
       if (!isFromExtensionPage(sender) || isFromSiteLockPage(sender)) return { success: false, error: 'Not allowed.' };
       const result = await unlockSiteEverywhere(msg.siteId);
-      if (result.success) telemetryTrack('site_unlocked', { method: 'settings', target: 'site' });
+      if (result.success) {
+        await countUnlock('siteUnlockCount');
+        telemetryTrack('site_unlocked', { method: 'settings', target: 'site' });
+      }
       return result;
     }
 

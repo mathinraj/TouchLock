@@ -34,14 +34,14 @@ function pinError(p1, p2) {
   return null;
 }
 
-async function storePin(pin) {
+async function storePin(pin, setupMode) {
   const salt = crypto.randomUUID();
   await chrome.storage.local.set({
     pinHash: await hashValue(pin, salt),
     pinSalt: salt,
     pinLength: pin.length,
     lastPinUnlockAt: Date.now(),
-    setupComplete: true
+    ...(setupMode ? { setupMode } : {})
   });
 }
 
@@ -116,8 +116,7 @@ async function registerBiometric() {
     });
     await chrome.storage.local.set({
       webauthnCredentialId: bufferToBase64(credential.rawId),
-      webauthnRegistered: true,
-      setupComplete: true
+      webauthnRegistered: true
     });
     telemetryTrack('biometric_registered');
   } catch (err) {

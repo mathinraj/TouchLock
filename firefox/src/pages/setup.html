@@ -11,7 +11,7 @@
   <main class="setup-page">
     <img src="../../icons/icon.svg" width="56" height="56" alt="TouchLock" class="setup-logo">
     <h1 id="mode-question">What do you want to lock?</h1>
-    <p class="setup-sub">Pick one. You can change it anytime in Settings.</p>
+    <p class="setup-sub">Protection starts when you finish setup. You can change it anytime in Settings.</p>
 
     <div class="mode-choices" role="group" aria-labelledby="mode-question">
       <button class="mode-choice" data-mode="browser">
@@ -60,6 +60,13 @@
       <!-- Security questions -->
       <section class="setup-step hidden" data-step="sq">
         <h3 class="reauth-title">Security questions</h3>
+        <div id="interval-field" class="hidden">
+          <label for="pin-interval">Require PIN every (optional)</label>
+          <select class="sq-select" id="pin-interval">
+            <option value="0">Never (default)</option>
+          </select>
+          <p class="reauth-reason">Occasional PIN checks can help you remember it even when using biometrics.</p>
+        </div>
         <p class="reauth-reason">If you ever forget your PIN, answering 2 of these lets you set a new one. Without them, the only way back in is to remove TouchLock.</p>
         <div class="sq-group">
           <div class="sq-item">
@@ -123,6 +130,8 @@
 
   <script src="../scripts/telemetry.js"></script>
   <script src="../scripts/webauthn-config.js"></script>
+  <script src="../scripts/bio-policy.js"></script>
+  <script src="../scripts/reauth.js"></script>
   <script src="../scripts/settings-common.js"></script>
   <script src="../scripts/credentials.js"></script>
   <script src="../scripts/setup.js"></script>

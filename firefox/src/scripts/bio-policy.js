@@ -7,8 +7,7 @@
    ─────────────────────────────────────────────── */
 
 const PIN_INTERVAL_HOURS = [1, 4, 6, 12, 24, 48];
-// Applies until the user picks something, including "Never" (stored as 0).
-const DEFAULT_PIN_INTERVAL_HOURS = 48;
+const DEFAULT_PIN_INTERVAL_HOURS = 0;
 const HOUR_MS = 60 * 60 * 1000;
 
 function getPinInterval(raw) {

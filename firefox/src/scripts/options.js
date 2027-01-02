@@ -16,9 +16,13 @@ const FEEDBACK_URL = 'https://mailrio.vercel.app/api/feedback';
 document.addEventListener('DOMContentLoaded', init);
 
 async function init() {
-  const { isLocked } = await chrome.storage.local.get('isLocked');
+  const { isLocked, setupComplete } = await chrome.storage.local.get(['isLocked', 'setupComplete']);
   if (isLocked === true) {
     window.location.replace(chrome.runtime.getURL('src/pages/lock.html'));
+    return;
+  }
+  if (!setupComplete) {
+    window.location.replace(chrome.runtime.getURL('src/pages/setup.html'));
     return;
   }
 

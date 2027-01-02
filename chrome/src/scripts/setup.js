@@ -7,8 +7,10 @@
 (async function () {
   if (await redirectIfLocked()) return;
   // First run only: replacing an existing PIN goes through Settings, which asks for it first.
-  const { pinHash } = await chrome.storage.local.get('pinHash');
-  if (pinHash) {
+  const saved = await chrome.storage.local.get([
+    'pinHash', 'setupComplete', 'setupMode', 'webauthnRegistered', 'securityQuestionsConfigured', 'pinRequiredEvery'
+  ]);
+  if (saved.setupComplete) {
     location.replace(chrome.runtime.getURL('src/pages/options.html'));
     return;
   }
@@ -37,18 +39,22 @@
 
   // ── Step 0: what to lock ───────────────────
 
+  async function start(choice) {
+    if (saved.pinHash && !(await requireAuth('Resume TouchLock setup', { critical: true }))) return;
+    mode = choice;
+    steps = mode === 'sites' ? ['pin', 'bio', 'sq'] : ['pin', 'bio', 'sq', 'lock'];
+    telemetryTrack('setup_mode', { mode });
+    wizard.classList.remove('hidden');
+    if (!saved.pinHash) show('pin');
+    else if (saved.securityQuestionsConfigured) {
+      if (mode === 'sites') await finish();
+      else show('lock');
+    } else if (saved.webauthnRegistered) show('sq');
+    else show('bio');
+  }
+
   document.querySelectorAll('.mode-choice').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      mode = btn.dataset.mode;
-      steps = mode === 'sites' ? ['pin', 'bio', 'sq'] : ['pin', 'bio', 'sq', 'lock'];
-      // Applied now, so quitting halfway never leaves a "sites only" user with a startup lock.
-      await chrome.storage.local.set(mode === 'sites'
-        ? { lockOnStartup: false, idleLockEnabled: false }
-        : { lockOnStartup: true });
-      telemetryTrack('setup_mode', { mode });
-      wizard.classList.remove('hidden');
-      show('pin');
-    });
+    btn.addEventListener('click', () => start(btn.dataset.mode));
   });
 
   // ── PIN ────────────────────────────────────
@@ -62,7 +68,8 @@
     const invalid = pinError(p1, p2);
     if (invalid) return showMsg($('pin-msg'), invalid, 'error');
     $('pin-save').disabled = true;
-    await storePin(p1);
+    if ((await chrome.storage.local.get('pinHash')).pinHash) return location.reload();
+    await storePin(p1, mode);
     $('pin1').value = $('pin2').value = '';
     next();
   });
@@ -70,6 +77,10 @@
   // ── Biometrics (optional) ──────────────────
 
   $('bio-name').textContent = platformAuthName();
+  const interval = $('pin-interval');
+  for (const hours of PIN_INTERVAL_HOURS) interval.add(new Option(formatPinInterval(hours), hours));
+  interval.value = String(getPinInterval(saved.pinRequiredEvery));
+  if (saved.webauthnRegistered) $('interval-field').classList.remove('hidden');
 
   async function prepareBiometrics() {
     const blocker = await biometricBlocker();
@@ -86,14 +97,17 @@
     // A second click while the prompt is open would fail with "A request is already pending."
     if (btn.disabled) return;
     btn.disabled = true;
+    $('bio-skip').disabled = true;
     showMsg($('bio-msg'), 'Waiting for biometric verification…' + WEBAUTHN_PROMPT_HINT, 'info');
     try {
       await registerBiometric();
+      $('interval-field').classList.remove('hidden');
       next();
     } catch (err) {
       showMsg($('bio-msg'), registrationErrorMessage(err), 'error');
     } finally {
       btn.disabled = false;
+      $('bio-skip').disabled = false;
     }
   });
 
@@ -110,6 +124,9 @@
     if (invalid) return showMsg($('sq-msg'), invalid, 'error');
     $('sq-save').disabled = true;
     await storeSecurityQuestions(ids, answers);
+    if (!$('interval-field').classList.contains('hidden')) {
+      await chrome.storage.local.set({ pinRequiredEvery: getPinInterval(interval.value) });
+    }
     next();
   });
 
@@ -120,12 +137,11 @@
   });
 
   $('lock-finish').addEventListener('click', async () => {
-    await chrome.storage.local.set({
+    await finish({
       lockOnStartup: $('toggle-startup').checked,
       idleLockEnabled: $('toggle-idle').checked,
       idleLockTimeout: parseInt($('idle-timeout').value, 10)
     });
-    finish();
   });
 
   const shortcutKey = $('shortcut-key');
@@ -138,11 +154,14 @@
 
   // ── Done ───────────────────────────────────
 
-  async function finish() {
+  async function finish(settings = { lockOnStartup: false, idleLockEnabled: false }) {
+    await chrome.storage.local.set({ ...settings, setupComplete: true, setupMode: null });
     chrome.runtime.sendMessage({ action: 'updateIdleSettings' }).catch(() => {});
     telemetryTrack('setup_finished', { mode });
     location.replace(chrome.runtime.getURL(mode === 'sites'
       ? `src/pages/sites.html#find=${encodeURIComponent('#site-input')}`
       : 'src/pages/options.html'));
   }
+
+  if (saved.pinHash) await start(saved.setupMode === 'sites' ? 'sites' : 'browser');
 })();
