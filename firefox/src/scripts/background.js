@@ -145,7 +145,7 @@ async function finishUnlock() {
   // message until it's opened, which would stall the rest of the unlock.
   const remaining = await chrome.tabs.query({});
   for (const tab of remaining) {
-    chrome.tabs.sendMessage(tab.id, { action: 'unlock' }).catch(() => {});
+    if (tab.id >= 0) chrome.tabs.sendMessage(tab.id, { action: 'unlock' }).catch(() => {});
   }
 
   await onBrowserUnlocked();
@@ -1077,7 +1077,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         // Remove content overlays from all tabs
         const allTabs = await chrome.tabs.query({});
         for (const tab of allTabs) {
-          chrome.tabs.sendMessage(tab.id, { action: 'unlock' }).catch(() => {});
+          if (tab.id >= 0) chrome.tabs.sendMessage(tab.id, { action: 'unlock' }).catch(() => {});
         }
         sendResponse({ success: true });
         break;
