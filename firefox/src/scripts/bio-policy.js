@@ -6,7 +6,8 @@
    and every page that offers biometric unlock.
    ─────────────────────────────────────────────── */
 
-const PIN_INTERVAL_HOURS = [1, 4, 6, 12, 24, 48];
+const PIN_INTERVAL_HOURS = [24, 48, 120];
+const LEGACY_PIN_INTERVALS = [1, 4, 6, 12];
 const DEFAULT_PIN_INTERVAL_HOURS = 0;
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -14,7 +15,18 @@ function getPinInterval(raw) {
   if (raw === undefined || raw === null || raw === '') return DEFAULT_PIN_INTERVAL_HOURS;
   const hours = Number(raw);
   if (hours === 0) return 0;
-  return PIN_INTERVAL_HOURS.includes(hours) ? hours : DEFAULT_PIN_INTERVAL_HOURS;
+  return PIN_INTERVAL_HOURS.includes(hours) || LEGACY_PIN_INTERVALS.includes(hours) ? hours : DEFAULT_PIN_INTERVAL_HOURS;
+}
+
+function fillPinIntervals(select, raw) {
+  const current = getPinInterval(raw);
+  select.length = 1; // Keep “Never” when Settings refreshes.
+  for (const hours of PIN_INTERVAL_HOURS) select.add(new Option(formatPinInterval(hours), hours));
+  if (LEGACY_PIN_INTERVALS.includes(current)) {
+    select.add(new Option(`${formatPinInterval(current)} (current)`, current, false, true));
+    select.lastElementChild.hidden = true;
+  }
+  select.value = String(current);
 }
 
 function formatPinInterval(hours) {

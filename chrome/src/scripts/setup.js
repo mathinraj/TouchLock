@@ -78,8 +78,7 @@
 
   $('bio-name').textContent = platformAuthName();
   const interval = $('pin-interval');
-  for (const hours of PIN_INTERVAL_HOURS) interval.add(new Option(formatPinInterval(hours), hours));
-  interval.value = String(getPinInterval(saved.pinRequiredEvery));
+  fillPinIntervals(interval, saved.pinRequiredEvery);
   if (saved.webauthnRegistered) $('interval-field').classList.remove('hidden');
 
   async function prepareBiometrics() {

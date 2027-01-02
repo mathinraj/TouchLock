@@ -180,7 +180,11 @@ for (const build of ['chrome', 'firefox']) {
     load('bio-policy');
     assert.equal(c.biometricsAllowedUntil({ pinHash: 'configured' }), Infinity);
     assert.equal(c.getPinInterval(0), 0);
+    assert.equal(c.getPinInterval(4), 4);
     assert.equal(c.getPinInterval(48), 48);
+    const lastPinUnlockAt = Date.now();
+    assert.equal(c.biometricsAllowedUntil({ pinHash: 'configured', pinRequiredEvery: 120, lastPinUnlockAt }),
+      lastPinUnlockAt + 5 * 86400000);
     assert.equal(c.biometricsAllowedUntil({ pinHash: 'configured', pinRequiredEvery: 48 }), 0);
   });
 
@@ -198,7 +202,10 @@ for (const build of ['chrome', 'firefox']) {
     };
     ['webauthn-config', 'bio-policy', 'credentials'].forEach(load);
     c.biometricBlocker = async () => null;
+    const choices = [];
+    c.Option = class { constructor(label, hours) { choices.push([label, hours]); } };
     await load('setup');
+    assert.deepEqual(choices, [['24 hours', 24], ['2 days', 48], ['5 days', 120]]);
     await el('choice').click();
     el('pin1').value = el('pin2').value = '123456';
     await el('pin-save').click();
@@ -207,13 +214,13 @@ for (const build of ['chrome', 'firefox']) {
     assert.ok(data.webauthnRegistered);
     assert.equal(data.setupComplete, false);
     assert.equal(el('pin-interval').value, '0');
-    el('pin-interval').value = '12';
+    el('pin-interval').value = '120';
     for (let i = 1; i <= 3; i++) {
       el(`sq-select-${i}`).value = String(i);
       el(`sq-answer-${i}`).value = 'example';
     }
     await el('sq-save').click();
-    assert.equal(data.pinRequiredEvery, 12);
+    assert.equal(data.pinRequiredEvery, 120);
     assert.equal(data.setupComplete, false);
     await el('lock-finish').click();
     assert.ok(data.setupComplete && data.lockOnStartup);

@@ -589,7 +589,7 @@ async function init() {
     document.getElementById('duress-btn-label').textContent = duress.enabled ? 'Manage duress PIN' : 'Set up duress PIN';
 
     pinIntervalField.classList.toggle('hidden', !(data.pinHash && data.webauthnRegistered));
-    pinIntervalSelect.value = String(getPinInterval(data.pinRequiredEvery));
+    fillPinIntervals(pinIntervalSelect, data.pinRequiredEvery);
     pinIntervalHint.textContent = describePinWindow(data);
 
     if (data.pinHash) {

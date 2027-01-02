@@ -48,7 +48,7 @@ Shared computers, open laptops, curious coworkers. TouchLock puts a real lock sc
 **Unlock your way**
 - Touch ID on macOS or Windows Hello on Windows, triggered automatically
 - A 4–10 digit PIN, always available as a fallback
-- Optional PIN checks with biometrics: off by default, or choose 1 hour to 2 days during setup or in Settings <sup>PRO</sup>
+- Optional PIN checks with biometrics: off by default, or choose 24 hours, 2 days or 5 days during setup or in Settings <sup>PRO</sup>
 - Optionally unlock as soon as you finish typing your PIN, without pressing Enter
 - **Duress PIN** <sup>PRO</sup>: a secret second PIN that unlocks as normal but first erases the history, cookies and site data of sites you choose, or all browsing data
 
