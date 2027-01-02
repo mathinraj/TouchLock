@@ -79,6 +79,74 @@ function mockPage(c) {
 }
 
 for (const build of ['chrome', 'firefox']) {
+  test(`${build}: settings theme defaults to dark, persists and follows changes across pages`, async () => {
+    const { c, data, load } = fixture(build);
+    const el = mockPage(c);
+    const button = el('btn-theme');
+    button.setAttribute = (key, value) => { button[key] = value; };
+    c.document.documentElement = el('html');
+    c.document.addEventListener = (type, fn) => { c.document[type] = fn; };
+    let changed;
+    c.chrome.storage.onChanged = { addListener: fn => { changed = fn; } };
+    load('settings-theme');
+    c.document.DOMContentLoaded();
+    await tick();
+    assert.equal(el('html').dataset.theme, 'dark');
+    assert.equal(button['aria-label'], 'Switch to light mode');
+    button.click();
+    assert.equal(data.settingsTheme, 'light');
+    assert.equal(button['aria-label'], 'Switch to dark mode');
+
+    const subpage = fixture(build, data);
+    subpage.c.document = { documentElement: { dataset: {} }, addEventListener: noop };
+    subpage.load('settings-theme');
+    await tick();
+    assert.equal(subpage.c.document.documentElement.dataset.theme, 'light');
+    let transitions = 0;
+    c.document.startViewTransition = update => { transitions++; update(); };
+    c.matchMedia = () => ({ matches: false });
+    button.getBoundingClientRect = () => ({ left: 40, top: 10, width: 42, height: 42 });
+    el('html').style.setProperty = (key, value) => { el('html').style[key] = value; };
+    button.click();
+    assert.equal(el('html').style['--theme-origin'], '61px 31px');
+    assert.equal(transitions, 1);
+    assert.equal(data.settingsTheme, 'dark');
+    c.matchMedia = () => ({ matches: true });
+    button.click();
+    assert.equal(data.settingsTheme, 'light');
+    assert.equal(transitions, 1);
+    button.click();
+    changed({ settingsTheme: { newValue: 'light' } }, 'local');
+    assert.equal(el('html').dataset.theme, 'light');
+    changed({ settingsTheme: { oldValue: 'light' } }, 'local');
+    assert.equal(el('html').dataset.theme, 'dark');
+  });
+
+  test(`${build}: settings overview and search distinguish site verification from biometric PIN checks`, async () => {
+    const { c, load } = fixture(build, { pinHash: 'configured', lockOnStartup: false });
+    const el = mockPage(c);
+    c.IntersectionObserver = class {};
+    for (const key of ['pin', 'bio', 'sq', 'lock']) {
+      el(`progress-${key}`).querySelector = () => el(`${key}-label`);
+    }
+    load('site-lock-shared');
+    load('settings-common');
+    load('options');
+    await c.updateProgress();
+    assert.equal(el('pin-label').textContent, 'Set');
+    assert.equal(el('lock-label').textContent, 'Off');
+    c.document.getElementById = () => null;
+    load('settings-search');
+    const result = c.searchSettings('site verification')[0];
+    assert.equal(result.target, '#auth-grace');
+    assert.equal(result.where, 'Lock Specific Sites');
+    assert.equal(c.searchSettings('periodic PIN')[0].target, '#pin-interval-field');
+    const html = readFileSync(join(__dirname, '..', build, 'src/pages/options.html'), 'utf8');
+    const sites = html.split('id="section-sites"')[1].split('</section>')[0];
+    assert.ok(sites.includes('id="auth-grace"'));
+    assert.deepEqual([...sites.matchAll(/<option value="(\d+)"/g)].map(m => m[1]), ['0', '30', '60', '300']);
+  });
+
   test(`${build}: failed holds and restores never delete user tabs`, async () => {
     const { c, tabs, tab, removed, data, background } = fixture(build, { isLocked: true });
     background();
@@ -210,11 +278,20 @@ for (const build of ['chrome', 'firefox']) {
     el('pin1').value = el('pin2').value = '123456';
     await el('pin-save').click();
     assert.equal(data.setupComplete, false);
+    const html = readFileSync(join(__dirname, '..', build, 'src/pages/setup.html'), 'utf8');
+    const bio = html.split('data-step="bio"')[1].split('</section>')[0];
+    assert.ok(bio.includes('id="pin-interval"'));
+    assert.ok(el('interval-field').classList.contains('hidden'));
     await el('bio-register').click();
     assert.ok(data.webauthnRegistered);
     assert.equal(data.setupComplete, false);
+    assert.equal(el('wizard-progress').textContent, 'Step 2 of 4');
+    assert.ok(!el('interval-field').classList.contains('hidden'));
     assert.equal(el('pin-interval').value, '0');
     el('pin-interval').value = '120';
+    await el('bio-continue').click();
+    assert.equal(data.pinRequiredEvery, 120);
+    assert.equal(el('wizard-progress').textContent, 'Step 3 of 4');
     for (let i = 1; i <= 3; i++) {
       el(`sq-select-${i}`).value = String(i);
       el(`sq-answer-${i}`).value = 'example';
@@ -240,6 +317,8 @@ for (const build of ['chrome', 'firefox']) {
     await load('setup');
     assert.equal(el('wizard-progress').textContent, 'Step 2 of 3');
     el('bio-skip').click();
+    assert.equal(el('wizard-progress').textContent, 'Step 3 of 3');
+    assert.ok(el('interval-field').classList.contains('hidden'));
     await el('sq-save').click();
     assert.equal(data.setupComplete, false);
     for (let i = 1; i <= 3; i++) {

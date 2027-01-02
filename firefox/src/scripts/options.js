@@ -155,8 +155,7 @@ async function init() {
       await chrome.storage.local.get(['pinHash', 'webauthnRegistered', 'securityQuestionsConfigured']);
     if (!(pinHash || webauthnRegistered) || securityQuestionsConfigured) return;
     const section = document.getElementById('section-sq');
-    section.querySelector('.collapsible-body').classList.add('expanded');
-    section.querySelector('.collapsible-header .chevron').classList.add('open');
+    section.open = true;
     showMsg(sqMsg, 'Next: set up your security questions. If you forget your PIN, they are the only way to unlock TouchLock without removing it.', 'info');
     if (scroll) {
       section.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -248,18 +247,19 @@ async function init() {
     telemetryTrack('auto_unlock_changed', { on: toggleAutoUnlock.checked });
   });
 
-  // ── Don't ask again for… ─────────────────────
+  // ── Verification for site changes ─────────────────────
 
   authGraceSelect.addEventListener('change', async () => {
     const seconds = getAuthGrace(authGraceSelect.value);
-    if (!(await requireAuth('Changing when TouchLock asks for your PIN', { critical: true }))) {
+    if (!(await requireAuth('Changing how long TouchLock remembers verification for site changes', { critical: true }))) {
       await refreshStatus();
       return;
     }
     await chrome.storage.local.set({ authGraceSeconds: seconds });
-    showMsg(pinMsg, seconds
-      ? `Everyday changes won't ask again for ${seconds < 60 ? `${seconds} seconds` : seconds === 60 ? '1 minute' : `${seconds / 60} minutes`} after you enter your PIN.`
-      : 'TouchLock will ask for your PIN every time.', 'success');
+    const duration = authGraceSelect.selectedOptions[0].textContent;
+    showMsg(document.getElementById('auth-grace-msg'), seconds
+      ? `Verification for site changes will be remembered for ${duration}.`
+      : 'Remembering verification for site changes is off.', 'success');
     telemetryTrack('auth_grace_changed', { seconds: String(seconds) });
     await refreshStatus();
   });
@@ -452,33 +452,6 @@ async function init() {
 
   // ── Feature Request (collapsible + EmailJS) ─
 
-  const frToggle  = document.getElementById('fr-toggle');
-  const frBody    = document.getElementById('fr-body');
-  const frChevron = document.getElementById('fr-chevron');
-
-  frToggle.addEventListener('click', () => {
-    const isOpen = frBody.classList.toggle('expanded');
-    frChevron.classList.toggle('open', isOpen);
-  });
-
-  const sqToggle  = document.getElementById('sq-toggle');
-  const sqBody    = document.getElementById('sq-body');
-  const sqChevron = document.getElementById('sq-chevron');
-
-  sqToggle.addEventListener('click', () => {
-    const isOpen = sqBody.classList.toggle('expanded');
-    sqChevron.classList.toggle('open', isOpen);
-  });
-
-  const roadmapToggle  = document.getElementById('roadmap-toggle');
-  const roadmapBody    = document.getElementById('roadmap-body');
-  const roadmapChevron = document.getElementById('roadmap-chevron');
-
-  roadmapToggle.addEventListener('click', () => {
-    const isOpen = roadmapBody.classList.toggle('expanded');
-    roadmapChevron.classList.toggle('open', isOpen);
-  });
-
   btnSendFR.addEventListener('click', async () => {
     const message = frMessage.value.trim();
 
@@ -658,6 +631,8 @@ function getStoreUrl() {
   btnGrid.addEventListener('click', () => applyView('grid'));
 
   function applyView(mode) {
+    btnGrid.setAttribute('aria-pressed', String(mode === 'grid'));
+    btnList.setAttribute('aria-pressed', String(mode === 'list'));
     if (mode === 'grid') {
       wrap.classList.add('view-grid');
       btnGrid.classList.add('active');
@@ -694,16 +669,12 @@ function getStoreUrl() {
   if (menuBtn) menuBtn.addEventListener('click', openSidebar);
   if (overlay) overlay.addEventListener('click', closeSidebar);
 
-  navLinks.forEach(link => {
+  document.querySelectorAll('.nav-link[data-section], .progress-step[data-section]').forEach(link => {
     link.addEventListener('click', (e) => {
       e.preventDefault();
       const target = document.getElementById(link.dataset.section);
       if (target) {
-        const body = target.querySelector('.collapsible-body');
-        if (body) {
-          body.classList.add('expanded');
-          target.querySelector('.collapsible-header .chevron').classList.add('open');
-        }
+        if (target.matches('details')) target.open = true;
         target.scrollIntoView({ behavior: 'smooth', block: 'start' });
         flashSetting(target);
       }
@@ -724,20 +695,15 @@ function getStoreUrl() {
   sections.forEach(s => observer.observe(s));
 })();
 
-// ── Setup progress bar ────────────────────────
+// ── Protection overview ────────────────────────
+
+const overviewKeys = [
+  'pinHash', 'webauthnRegistered', 'securityQuestionsConfigured',
+  'lockOnStartup', 'idleLockEnabled', 'lockedSites', 'duressConfig'
+];
 
 async function updateProgress() {
-  const data = await chrome.storage.local.get([
-    'pinHash', 'webauthnRegistered', 'securityQuestionsConfigured',
-    'lockOnStartup', 'idleLockEnabled', 'lockedSites', 'duressConfig'
-  ]);
-
-  const map = {
-    'progress-pin':  !!data.pinHash,
-    'progress-bio':  !!data.webauthnRegistered,
-    'progress-sq':   !!data.securityQuestionsConfigured,
-    'progress-lock': data.lockOnStartup !== false || data.idleLockEnabled === true
-  };
+  const data = await chrome.storage.local.get(overviewKeys);
 
   const navDotMap = {
     'nav-dot-pin':  !!data.pinHash,
@@ -748,43 +714,26 @@ async function updateProgress() {
     'nav-dot-duress': getDuressConfig(data.duressConfig).enabled
   };
 
-  const steps = document.querySelectorAll('.progress-step');
-  const connectors = document.querySelectorAll('.progress-connector');
-
-  Object.entries(map).forEach(([id, done]) => {
-    const el = document.getElementById(id);
-    if (el) el.classList.toggle('done', done);
-  });
+  const labels = {
+    pin: ['Not set', 'Set'], bio: ['Off', 'On'], sq: ['Not set', 'Set'], lock: ['Off', 'On']
+  };
+  for (const [key, states] of Object.entries(labels)) {
+    const step = document.getElementById(`progress-${key}`);
+    const enabled = navDotMap[`nav-dot-${key}`];
+    step.classList.toggle('done', enabled);
+    step.querySelector('strong').textContent = states[Number(enabled)];
+  }
 
   Object.entries(navDotMap).forEach(([id, done]) => {
     const el = document.getElementById(id);
     if (el) el.classList.toggle('configured', done);
   });
-
-  let allDone = true;
-  steps.forEach((step, i) => {
-    if (!step.classList.contains('done')) allDone = false;
-    if (connectors[i]) {
-      connectors[i].classList.toggle('done', step.classList.contains('done'));
-    }
-  });
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  setTimeout(updateProgress, 300);
+document.addEventListener('DOMContentLoaded', updateProgress);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && overviewKeys.some(key => key in changes)) updateProgress();
 });
-
-const _origRefreshStatus = (function() {
-  const origSetStatus = setStatus;
-  const origFn = setStatus;
-  return null;
-})();
-
-const origSetStatus = setStatus;
-setStatus = function(el, text, color) {
-  origSetStatus(el, text, color);
-  updateProgress();
-};
 
 // ── Guided Tour ────────────────────────────────
 
@@ -793,8 +742,8 @@ setStatus = function(el, text, color) {
   const TOUR_STEPS = [
     {
       target: '.setup-progress',
-      title: '📊 Setup Progress',
-      desc: 'This bar tracks your security setup at a glance. Each circle turns green as you complete a step — PIN, Biometrics, Recovery, and Lock Behavior. Complete all four to fully protect your browser profile.'
+      title: 'Protection overview',
+      desc: 'Select a status to go to its settings. Biometrics and automatic locking are optional.'
     },
     {
       target: '#section-pin, #section-bio, #section-sq',
@@ -809,7 +758,7 @@ setStatus = function(el, text, color) {
     {
       target: '#section-sites',
       title: '🌐 Lock Specific Sites',
-      desc: 'Keep sensitive sites like banking or email locked even after you unlock the browser. Open "Manage locked sites" to add one (or use "Add to locked sites" in the toolbar popup), and choose when an unlocked site locks again.'
+      desc: 'Choose which sites to protect and when to lock them again. You can also choose how long to remember verification when managing your list.'
     },
     {
       target: '#section-duress',
@@ -824,7 +773,7 @@ setStatus = function(el, text, color) {
     {
       target: '#sidebar',
       title: '🧭 Sidebar Navigation',
-      desc: 'Jump between sections instantly using the sidebar. Green dots next to each item show which steps you\'ve completed. You\'ll also find links to rate TouchLock, see what\'s new, and replay this tour anytime.',
+      desc: 'Jump between sections instantly using the sidebar. Green dots show which features are set up. You\'ll also find links to rate TouchLock, see what\'s new, and replay this tour anytime.',
       desktopOnly: true
     }
   ];

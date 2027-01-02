@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TouchLock – Settings</title>
   <link rel="stylesheet" href="../styles/options.css">
+  <link rel="stylesheet" href="../styles/settings-theme.css">
+  <script src="../scripts/settings-theme.js"></script>
 </head>
-<body>
+<body class="settings-page">
   <div class="app">
 
     <!-- ── Sidebar ─────────────────────────── -->
@@ -33,7 +35,7 @@
 
       <nav class="sidebar-nav">
         <div class="nav-group">
-          <span class="nav-group-title">Setup</span>
+          <span class="nav-group-title">Unlock &amp; recovery</span>
           <a href="#section-pin" class="nav-link active" data-section="section-pin">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -72,14 +74,14 @@
         </div>
 
         <div class="nav-group">
-          <span class="nav-group-title">Behavior</span>
+          <span class="nav-group-title">Browser &amp; site locks</span>
           <a href="#section-lock" class="nav-link" data-section="section-lock">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10"/>
               <polyline points="12 6 12 12 16 14"/>
             </svg>
-            <span class="nav-label">Lock & Shortcut</span>
+            <span class="nav-label">Browser lock</span>
             <span class="nav-dot" id="nav-dot-lock"></span>
           </a>
           <a href="#section-sites" class="nav-link" data-section="section-sites">
@@ -92,6 +94,10 @@
             <span class="nav-label">Lock Specific Sites</span>
             <span class="nav-dot" id="nav-dot-sites"></span>
           </a>
+        </div>
+
+        <div class="nav-group">
+          <span class="nav-group-title">Advanced</span>
           <a href="#section-duress" class="nav-link" data-section="section-duress">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -114,7 +120,7 @@
         </div>
 
         <div class="nav-group">
-          <span class="nav-group-title">More</span>
+          <span class="nav-group-title">Privacy &amp; support</span>
           <a href="privacy.html" class="nav-link" id="nav-privacy">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -211,6 +217,41 @@
     <main class="content">
       <div class="content-inner">
 
+      <header class="settings-heading">
+        <h1>TouchLock settings</h1>
+        <button type="button" class="fab-btn" id="btn-theme" title="Switch to light mode" aria-label="Switch to light mode">
+          <svg class="sun" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>
+          </svg>
+          <svg class="moon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+            <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>
+          </svg>
+        </button>
+        <div class="view-fab" id="view-fab" role="group" aria-label="Settings layout">
+          <button class="fab-btn" id="btn-view-list" title="List view" aria-label="List view" aria-pressed="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="8" y1="6" x2="21" y2="6"/>
+              <line x1="8" y1="12" x2="21" y2="12"/>
+              <line x1="8" y1="18" x2="21" y2="18"/>
+              <line x1="3" y1="6" x2="3.01" y2="6"/>
+              <line x1="3" y1="12" x2="3.01" y2="12"/>
+              <line x1="3" y1="18" x2="3.01" y2="18"/>
+            </svg>
+          </button>
+          <button class="fab-btn active" id="btn-view-grid" title="Grid view" aria-label="Grid view" aria-pressed="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1"/>
+              <rect x="14" y="3" width="7" height="7" rx="1"/>
+              <rect x="3" y="14" width="7" height="7" rx="1"/>
+              <rect x="14" y="14" width="7" height="7" rx="1"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
       <!-- Update banner -->
       <div class="update-banner hidden" id="update-banner">
         <div class="update-left">
@@ -234,19 +275,17 @@
         </div>
       </div>
 
-      <!-- Setup progress -->
-      <div class="setup-progress">
-        <div class="progress-step" id="progress-pin">
+      <nav class="setup-progress" aria-label="Protection overview">
+        <a class="progress-step" id="progress-pin" href="#section-pin" data-section="section-pin">
           <div class="progress-icon">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                  stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
             </svg>
           </div>
-          <span>PIN</span>
-        </div>
-        <div class="progress-connector"></div>
-        <div class="progress-step" id="progress-bio">
+          <span>PIN<strong></strong></span>
+        </a>
+        <a class="progress-step" id="progress-bio" href="#section-bio" data-section="section-bio">
           <div class="progress-icon">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -261,10 +300,9 @@
               <path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>
             </svg>
           </div>
-          <span>Biometrics</span>
-        </div>
-        <div class="progress-connector"></div>
-        <div class="progress-step" id="progress-sq">
+          <span>Biometrics<strong></strong></span>
+        </a>
+        <a class="progress-step" id="progress-sq" href="#section-sq" data-section="section-sq">
           <div class="progress-icon">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                  stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -273,23 +311,22 @@
               <line x1="12" y1="17" x2="12.01" y2="17"/>
             </svg>
           </div>
-          <span>Recovery</span>
-        </div>
-        <div class="progress-connector"></div>
-        <div class="progress-step" id="progress-lock">
+          <span>Recovery<strong></strong></span>
+        </a>
+        <a class="progress-step" id="progress-lock" href="#section-lock" data-section="section-lock">
           <div class="progress-icon">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                  stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
             </svg>
           </div>
-          <span>Behavior</span>
-        </div>
-      </div>
+          <span>Auto-lock<strong></strong></span>
+        </a>
+      </nav>
 
       <div class="sections-wrap view-grid" id="sections-wrap">
 
-      <!-- ═══════ PIN Lock ═══════ -->
+      <h2 class="settings-group">Unlock &amp; recovery</h2>
       <section class="section" id="section-pin">
         <div class="section-top">
           <div class="section-title-row">
@@ -301,8 +338,8 @@
               </svg>
             </div>
             <div class="section-title-text">
-              <h2>PIN Lock</h2>
-              <p>Set a 4–10 digit PIN as your secure fallback unlock method.</p>
+              <h3>PIN Lock</h3>
+              <p>Use 4–10 digits. You can use your PIN even when biometrics are unavailable.</p>
             </div>
           </div>
           <div class="status-row" id="pin-status">
@@ -313,12 +350,12 @@
         <div class="section-body">
           <div class="form-row-2col">
             <div class="field">
-              <label for="pin1">Enter PIN</label>
+              <label for="pin1">New PIN</label>
               <input type="password" id="pin1" maxlength="10" inputmode="numeric"
                      pattern="[0-9]*" placeholder="••••" autocomplete="off">
             </div>
             <div class="field">
-              <label for="pin2">Confirm PIN</label>
+              <label for="pin2">Confirm new PIN</label>
               <input type="password" id="pin2" maxlength="10" inputmode="numeric"
                      pattern="[0-9]*" placeholder="••••" autocomplete="off">
             </div>
@@ -333,23 +370,13 @@
           <button id="btn-save-pin" class="btn btn-primary">Save PIN</button>
           <div class="toggle-row pin-auto-unlock hidden" id="auto-unlock-field">
             <div class="toggle-info">
-              <span class="toggle-label">Unlock as soon as I finish typing my PIN</span>
+              <label for="toggle-auto-unlock" class="toggle-label">Unlock as soon as I finish typing my PIN</label>
               <span class="toggle-desc">No need to press Enter or click Unlock once all the digits are in.</span>
             </div>
             <label class="toggle">
               <input type="checkbox" id="toggle-auto-unlock">
               <span class="toggle-slider"></span>
             </label>
-          </div>
-          <div class="field-inline pin-interval hidden" id="auth-grace-field">
-            <label for="auth-grace">Don't ask again for</label>
-            <select id="auth-grace" class="sq-select">
-              <option value="0">Always ask</option>
-              <option value="30">30 seconds after entering my PIN</option>
-              <option value="60">1 minute after entering my PIN</option>
-              <option value="300">5 minutes after entering my PIN</option>
-            </select>
-            <p class="pin-interval-hint">For everyday changes like removing a locked site. Changing your PIN, biometrics, recovery questions or duress PIN always asks.</p>
           </div>
         </div>
       </section>
@@ -373,8 +400,8 @@
               </svg>
             </div>
             <div class="section-title-text">
-              <h2>Biometric Authentication</h2>
-              <p>Register Touch ID or Windows Hello as the primary unlock method.</p>
+              <h3>Biometrics</h3>
+              <p>Unlock with Touch ID, Windows Hello or your device’s fingerprint reader.</p>
             </div>
           </div>
           <div class="status-row" id="bio-status">
@@ -390,7 +417,7 @@
           </div>
           <div class="field-inline pin-interval hidden" id="pin-interval-field">
             <label for="pin-interval">Require PIN every <span class="pro-badge">PRO</span></label>
-            <select id="pin-interval" class="sq-select">
+            <select id="pin-interval" class="sq-select" aria-describedby="pin-interval-hint">
               <option value="0">Never (default)</option>
             </select>
             <p class="pin-interval-hint" id="pin-interval-hint"></p>
@@ -399,8 +426,8 @@
       </section>
 
       <!-- ═══════ Security Questions ═══════ -->
-      <section class="section section--wide" id="section-sq">
-        <div class="collapsible-header" id="sq-toggle">
+      <details class="section section--wide" id="section-sq">
+        <summary class="collapsible-header" id="sq-toggle">
           <div class="section-title-row">
             <div class="section-icon accent-teal">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -411,8 +438,8 @@
               </svg>
             </div>
             <div class="section-title-text">
-              <h2>Security Questions</h2>
-              <p>Used only to reset a forgotten PIN. Expand to set up or change your 3 questions.</p>
+              <h3>Recovery questions</h3>
+              <p>Forgot your PIN? Answer 2 of your 3 questions to reset it.</p>
             </div>
           </div>
           <div class="collapsible-meta">
@@ -425,7 +452,7 @@
               <polyline points="6 9 12 15 18 9"/>
             </svg>
           </div>
-        </div>
+        </summary>
         <div class="collapsible-body sq-body" id="sq-body">
           <p class="site-hint sq-intro">Select and answer 3 questions. Any 2 correct answers will let you reset a forgotten PIN.</p>
           <div class="sq-group" id="sq-group">
@@ -448,9 +475,9 @@
           <div class="msg" id="sq-msg"></div>
           <button id="btn-save-sq" class="btn btn-primary">Save Security Questions</button>
         </div>
-      </section>
+      </details>
 
-      <!-- ═══════ Lock & Shortcut ═══════ -->
+      <h2 class="settings-group">Browser &amp; site locks</h2>
       <section class="section" id="section-lock">
         <div class="section-top">
           <div class="section-title-row">
@@ -462,8 +489,8 @@
               </svg>
             </div>
             <div class="section-title-text">
-              <h2>Lock Behavior</h2>
-              <p>Choose when your browser locks automatically. Fullscreen, video options and your shortcut are in All lock settings.</p>
+              <h3>Browser lock</h3>
+              <p>Choose when to lock the entire browser.</p>
             </div>
           </div>
           <div class="status-row" id="lock-status">
@@ -474,8 +501,8 @@
         <div class="section-body">
           <div class="toggle-row">
             <div class="toggle-info">
-              <span class="toggle-label">Lock on browser startup</span>
-              <span class="toggle-desc">Require auth every time the browser opens</span>
+              <label for="toggle-startup" class="toggle-label">Lock on browser startup</label>
+              <span class="toggle-desc">Ask for your PIN or biometrics when the browser starts.</span>
             </div>
             <label class="toggle">
               <input type="checkbox" id="toggle-startup" checked>
@@ -484,8 +511,8 @@
           </div>
           <div class="toggle-row">
             <div class="toggle-info">
-              <span class="toggle-label">Auto-lock on idle</span>
-              <span class="toggle-desc">Lock after a period of inactivity</span>
+              <label for="toggle-idle" class="toggle-label">Lock when inactive</label>
+              <span class="toggle-desc">Set how long to wait after you stop using your device.</span>
             </div>
             <label class="toggle">
               <input type="checkbox" id="toggle-idle">
@@ -538,8 +565,8 @@
               </svg>
             </div>
             <div class="section-title-text">
-              <h2>Lock Specific Sites <span class="pro-badge">PRO</span></h2>
-              <p>Keep sensitive sites like banking or email locked, even after you unlock the browser.</p>
+              <h3>Lock Specific Sites <span class="pro-badge">PRO</span></h3>
+              <p>Choose which websites need a PIN or biometrics.</p>
             </div>
           </div>
           <div class="status-row" id="sites-status">
@@ -549,9 +576,8 @@
         </div>
         <div class="section-body">
           <div class="site-chips" id="sites-chips"></div>
-          <p class="site-hint" id="sites-empty-hint">No locked sites yet. Tip: open a site and choose "Add to locked sites" under the ▾ in the TouchLock popup.</p>
+          <p class="site-hint" id="sites-empty-hint">Add a site here or from the TouchLock toolbar button.</p>
           <div class="card-more">
-            <span class="card-more-summary">Add sites, and choose when they lock again.</span>
             <a class="btn btn-secondary card-more-btn" href="sites.html"><span id="sites-btn-label">Manage locked sites</span>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -559,10 +585,22 @@
               </svg>
             </a>
           </div>
+          <div class="field-inline pin-interval hidden" id="auth-grace-field">
+            <label for="auth-grace">Remember verification for site changes</label>
+            <p class="pin-interval-hint" id="auth-grace-help">Choose 1 minute to remove several sites with a single PIN or biometric check.</p>
+            <select id="auth-grace" class="sq-select" aria-describedby="auth-grace-help auth-grace-scope">
+              <option value="0">Off (default)</option>
+              <option value="30">30 seconds</option>
+              <option value="60">1 minute</option>
+              <option value="300">5 minutes</option>
+            </select>
+            <p class="pin-interval-hint" id="auth-grace-scope">This timer doesn’t apply when you change your PIN, biometrics, recovery questions or duress PIN.</p>
+            <div class="msg" id="auth-grace-msg" role="status"></div>
+          </div>
         </div>
       </section>
 
-      <!-- ═══════ Duress PIN ═══════ -->
+      <h2 class="settings-group">Advanced</h2>
       <section class="section" id="section-duress">
         <div class="section-top">
           <div class="section-title-row">
@@ -575,7 +613,7 @@
               </svg>
             </div>
             <div class="section-title-text">
-              <h2>Duress PIN <span class="pro-badge">PRO</span></h2>
+              <h3>Duress PIN <span class="pro-badge">PRO</span></h3>
               <p>A secret second PIN that unlocks as normal, but first erases the browsing data you choose.</p>
             </div>
           </div>
@@ -610,7 +648,7 @@
               </svg>
             </div>
             <div class="section-title-text">
-              <h2>Backup &amp; Sync</h2>
+              <h3>Backup &amp; Sync</h3>
               <p>Move your locked sites and lock settings to another browser. Your PIN and fingerprint stay here.</p>
             </div>
           </div>
@@ -638,9 +676,9 @@
         </div>
       </section>
 
-      <!-- ═══════ Feedback ═══════ -->
-      <section class="section" id="section-feedback">
-        <div class="collapsible-header" id="fr-toggle">
+      <h2 class="settings-group">Feedback &amp; updates</h2>
+      <details class="section" id="section-feedback">
+        <summary class="collapsible-header" id="fr-toggle">
           <div class="section-title-row">
             <div class="section-icon accent-rose">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -649,15 +687,15 @@
               </svg>
             </div>
             <div class="section-title-text">
-              <h2>Request a Feature</h2>
-              <p>Have an idea? Expand to send your suggestion.</p>
+              <h3>Send feedback</h3>
+              <p>Report a problem or suggest a feature.</p>
             </div>
           </div>
           <svg class="chevron" id="fr-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none"
                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="6 9 12 15 18 9"/>
           </svg>
-        </div>
+        </summary>
         <div class="collapsible-body" id="fr-body">
           <p class="fr-promise">
             Every reported bug is fixed and every requested feature is built within 7 days at most, often sooner.
@@ -691,11 +729,11 @@
             Send
           </button>
         </div>
-      </section>
+      </details>
 
       <!-- ═══════ Roadmap ═══════ -->
-      <section class="section" id="section-roadmap">
-        <div class="collapsible-header" id="roadmap-toggle">
+      <details class="section" id="section-roadmap">
+        <summary class="collapsible-header" id="roadmap-toggle">
           <div class="section-title-row">
             <div class="section-icon accent-violet">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -706,7 +744,7 @@
               </svg>
             </div>
             <div class="section-title-text">
-              <h2>Upcoming Features</h2>
+              <h3>Upcoming Features</h3>
               <p>Here's what's coming next to TouchLock.</p>
             </div>
           </div>
@@ -714,7 +752,7 @@
                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="6 9 12 15 18 9"/>
           </svg>
-        </div>
+        </summary>
         <div class="collapsible-body" id="roadmap-body">
           <div class="roadmap-list">
             <div class="roadmap-item"><span class="roadmap-tag free">Free</span><span>Lock screen clock</span></div>
@@ -730,10 +768,10 @@
             <div class="roadmap-item"><span class="roadmap-tag pro">Pro</span><span>Auto-lock on Bluetooth disconnect</span></div>
           </div>
         </div>
-      </section>
+      </details>
 
-      <!-- ═══════ Danger Zone ═══════ -->
-      <section class="section section--danger" id="section-danger">
+      <h2 class="settings-group">Data reset</h2>
+      <section class="section section--danger section--wide" id="section-danger">
         <div class="section-top">
           <div class="section-title-row">
             <div class="section-icon accent-red">
@@ -745,8 +783,8 @@
               </svg>
             </div>
             <div class="section-title-text">
-              <h2>Danger Zone</h2>
-              <p>Reset all TouchLock data. You will need to set up again.</p>
+              <h3>Reset TouchLock</h3>
+              <p>Delete your PIN, locked sites and settings. You’ll need to set up TouchLock again.</p>
             </div>
           </div>
         </div>
@@ -794,29 +832,6 @@
       </footer>
       </div><!-- /content-inner -->
 
-      <!-- Floating view toggle -->
-      <div class="view-fab" id="view-fab">
-        <button class="fab-btn" id="btn-view-list" title="List view" aria-label="List view">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-               stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="8" y1="6" x2="21" y2="6"/>
-            <line x1="8" y1="12" x2="21" y2="12"/>
-            <line x1="8" y1="18" x2="21" y2="18"/>
-            <line x1="3" y1="6" x2="3.01" y2="6"/>
-            <line x1="3" y1="12" x2="3.01" y2="12"/>
-            <line x1="3" y1="18" x2="3.01" y2="18"/>
-          </svg>
-        </button>
-        <button class="fab-btn active" id="btn-view-grid" title="Grid view" aria-label="Grid view">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-               stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7" rx="1"/>
-            <rect x="14" y="3" width="7" height="7" rx="1"/>
-            <rect x="3" y="14" width="7" height="7" rx="1"/>
-            <rect x="14" y="14" width="7" height="7" rx="1"/>
-          </svg>
-        </button>
-      </div>
     </main>
   </div>
 

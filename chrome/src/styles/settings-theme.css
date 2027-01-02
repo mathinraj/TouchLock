@@ -1,0 +1,147 @@
+.settings-heading { flex-wrap: wrap; }
+
+#btn-theme {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin-left: auto;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-muted);
+}
+
+#btn-theme:hover { background: var(--accent-glow); color: var(--text); }
+#btn-theme svg { grid-area: 1 / 1; }
+#btn-theme:hover .sun { color: #fbbf24; }
+#btn-theme:hover .moon { color: var(--accent); }
+:root:not([data-theme="light"]) #btn-theme .moon,
+:root[data-theme="light"] #btn-theme .sun { opacity: 0; transform: rotate(-90deg) scale(.35); }
+
+@media (prefers-reduced-motion: no-preference) {
+  #btn-theme:active { transform: scale(.9); }
+  #btn-theme svg {
+    transition: opacity 160ms ease, transform 380ms cubic-bezier(.2, .9, .3, 1.4);
+  }
+
+  ::view-transition-old(root), ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  :root[data-theme="light"]::view-transition-new(root),
+  :root[data-theme="dark"]::view-transition-old(root) {
+    z-index: 1;
+    animation: theme-reveal 500ms cubic-bezier(.4, 0, .2, 1) both;
+  }
+  :root[data-theme="dark"]::view-transition-old(root) {
+    animation-direction: reverse;
+  }
+  @keyframes theme-reveal {
+    from { clip-path: circle(0 at var(--theme-origin)); }
+    to { clip-path: circle(145vmax at var(--theme-origin)); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #btn-theme { transition: none; }
+}
+
+@media (max-width: 420px) {
+  .settings-heading { gap: 6px; }
+  .settings-heading h1 { font-size: 18px; }
+}
+
+:root { color-scheme: dark; }
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f6fb;
+  --bg-card: #fff;
+  --bg-card-hover: #f1f3fa;
+  --border: #dde1eb;
+  --border-hover: #b9c1d4;
+  --text: #182138;
+  --accent: #5046cc;
+  --accent-glow: #eceaff;
+  --positive: #067353;
+  --negative: #b42332;
+  --warning: #925008;
+  --surface: #f6f7fc;
+}
+
+:root[data-theme="light"] body {
+  --text-muted: #47536b;
+  --text-faint: #606c82;
+}
+
+html[data-theme="light"] :is(.sidebar, .mobile-bar, .progress-step, .search-results,
+  .reauth-card, .tour-tooltip, .sq-select option, .back-link) {
+  background: var(--bg-card);
+}
+
+html[data-theme="light"] :is(.tour-tooltip, .reauth-card, .search-results) {
+  box-shadow: 0 12px 40px #1b254629;
+}
+
+html[data-theme="light"] :is(.section, .sub-card) { box-shadow: 0 2px 5px #26325706; }
+html[data-theme="light"] .setup-progress { background: var(--border); }
+html[data-theme="light"] :is(.settings-group, .nav-link.active, .tour-step-badge,
+  .sidebar-action:hover, .shortcut-note a, .update-left, .site-avatar, .step,
+  .section-icon, .link-btn, .btn-shortcut-record, .roadmap-tag.free, .sub-card .sub-hint a,
+  .footer a:hover, .sidebar-action.tour svg) { color: var(--accent); }
+
+html[data-theme="light"] :is(.nav-link:hover, .sidebar-action:hover, .fab-btn:not(.active):hover,
+  .progress-step:hover, .btn-secondary:hover, .sync-answer:hover, .site-btn:hover,
+  .btn-shortcut-cancel:hover, .tour-btn--back:hover) {
+  background-color: var(--accent-glow);
+  color: var(--accent);
+}
+
+html[data-theme="light"] :is(.field input, .sq-select, .sq-answer, .reauth-pin,
+  .fr-textarea, .btn-secondary, .site-btn, .site-chip, .shortcut-display,
+  .sync-answer, .tour-btn--back, .status-row, .confirm-row, .btn-shortcut-cancel) {
+  background-color: var(--surface);
+  color: var(--text);
+}
+
+html[data-theme="light"] #settings-search { background: var(--surface); }
+html[data-theme="light"] :is(input, textarea)::placeholder { color: var(--text-faint); }
+html[data-theme="light"] :is(input, select, textarea, button, a, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+html[data-theme="light"] .toggle input:not(:checked) + .toggle-slider { background: #919bb0; }
+.toggle input:focus-visible + .toggle-slider { outline: 2px solid var(--accent); outline-offset: 3px; }
+html[data-theme="light"] :is(.nav-dot:not(.configured), .pin-strength-bar, .tour-dot:not(.active):not(.done)) {
+  background: var(--border-hover);
+}
+
+html[data-theme="light"] :is(.toggle-label, .field label, .field-inline label, .sq-item label,
+  .option-row > label:first-child, .idle-option > label:first-child, .idle-more-title,
+  .site-item-host, .shortcut-header, .tour-title, .choice-title, .warn-list strong) {
+  color: var(--text);
+}
+
+html[data-theme="light"] :is(.msg.info, .update-note, .rate-banner-text, .rate-banner-btn--dismiss,
+  .idle-custom, .shortcut-recording, .fr-promise, .roadmap-item, .sync-teaser-desc,
+  .sync-teaser-ask, .tour-desc, .how, .warn-list, .privacy-list) { color: var(--text-muted); }
+
+html[data-theme="light"] :is(.progress-step.done strong, .progress-step.done .progress-icon,
+  .msg.success, .site-state.unlocked, .fr-promise a, .requested-badge, .sync-thanks,
+  .sync-answer[aria-pressed="true"], .privacy-title--yes, .pin-strength-label[data-level="strong"]) {
+  color: var(--positive);
+}
+
+html[data-theme="light"] :is(.msg.error, .site-hint.error, .site-state.locked, .site-btn--remove:hover,
+  .section--danger .section-title-text h3, .privacy-title--no, .d-warn h2,
+  .pin-strength-label[data-level="weak"], .section .btn-danger) { color: var(--negative); }
+
+html[data-theme="light"] :is(.strip-btn--rate, .roadmap-tag.pro, .toggle-warn, .sub-off-note,
+  .sites-setup-note, .sub-note, .pin-strength-label[data-level="fair"], .pin-strength-label[data-level="good"]) {
+  color: var(--warning);
+}
+
+html[data-theme="light"] :is(.btn-primary, .tour-btn--next, .update-btn) {
+  background: linear-gradient(135deg, #305dc8, var(--accent));
+}

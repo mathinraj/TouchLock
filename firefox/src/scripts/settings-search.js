@@ -9,36 +9,36 @@ const SETTINGS_INDEX = [
     keywords: 'pin password code digits set change new strength' },
   { title: 'Unlock as soon as the PIN is typed', where: 'PIN Lock', target: '#toggle-auto-unlock',
     keywords: 'auto unlock automatic submit enter press without enter instant quick' },
-  { title: "Don't ask for the PIN again for a while", where: 'PIN Lock', target: '#auth-grace',
-    keywords: 'grace recently entered confirm again ask skip seconds minutes remember password prompt' },
+  { title: 'Remember verification for site changes', where: 'Lock Specific Sites', target: '#auth-grace',
+    keywords: 'grace recently entered confirm again ask skip seconds minutes remember password prompt pin biometric remove locked site don t always' },
   { title: 'Fingerprint unlock (Touch ID, Windows Hello)', where: 'Biometrics', target: '#section-bio',
     keywords: 'biometric fingerprint touch id windows hello face register remove' },
   { title: 'Periodic PIN checks', where: 'Biometrics', target: '#pin-interval-field', pro: true,
     keywords: 'interval hours days require pin required expire fingerprint stops' },
   { title: 'Security questions', where: 'Recovery', target: '#section-sq',
     keywords: 'recovery forgot pin reset questions answers' },
-  { title: 'Lock on browser startup', where: 'Lock & Shortcut', target: '#toggle-startup',
+  { title: 'Lock on browser startup', where: 'Browser lock', target: '#toggle-startup',
     keywords: 'startup launch open restart browser' },
-  { title: 'Auto-lock on idle', where: 'Lock & Shortcut', target: '#toggle-idle',
+  { title: 'Auto-lock on idle', where: 'Browser lock', target: '#toggle-idle',
     keywords: 'idle inactivity away timeout auto lock' },
-  { title: 'Idle lock time', where: 'Lock & Shortcut', target: '#idle-timeout',
+  { title: 'Idle lock time', where: 'Browser lock', target: '#idle-timeout',
     keywords: 'lock after minutes hour custom time timeout idle duration delay' },
-  { title: 'Stay unlocked while watching videos', where: 'Lock & Shortcut › All lock settings',
+  { title: 'Stay unlocked while watching videos', where: 'Browser lock › All lock settings',
     page: 'lock-behavior.html', target: '#toggle-idle-media',
     keywords: 'video youtube netflix media playing movie idle wait' },
-  { title: 'Websites whose videos keep it unlocked', where: 'Lock & Shortcut › All lock settings',
+  { title: 'Websites whose videos keep it unlocked', where: 'Browser lock › All lock settings',
     page: 'lock-behavior.html', target: '#idle-media-scope',
     keywords: 'video sites any site chosen sites list youtube exclude except ignore skip' },
-  { title: 'Count music and podcasts', where: 'Lock & Shortcut › All lock settings',
+  { title: 'Count music and podcasts', where: 'Browser lock › All lock settings',
     page: 'lock-behavior.html', target: '#toggle-idle-audio',
     keywords: 'audio music podcast spotify sound media' },
-  { title: 'Lock anyway after (video safety limit)', where: 'Lock & Shortcut › All lock settings',
+  { title: 'Lock anyway after (video safety limit)', where: 'Browser lock › All lock settings',
     page: 'lock-behavior.html', target: '#idle-media-max',
     keywords: 'safety limit max maximum hours video' },
-  { title: 'Fullscreen lock screen', where: 'Lock & Shortcut › All lock settings',
+  { title: 'Fullscreen lock screen', where: 'Browser lock › All lock settings',
     page: 'lock-behavior.html', target: '#toggle-fullscreen',
     keywords: 'fullscreen full screen hide address bar tabs' },
-  { title: 'Quick-lock keyboard shortcut', where: 'Lock & Shortcut › All lock settings',
+  { title: 'Quick-lock keyboard shortcut', where: 'Browser lock › All lock settings',
     page: 'lock-behavior.html', target: '#shortcut-display',
     keywords: 'shortcut keyboard hotkey keys alt l ctrl change record' },
   { title: 'Lock specific sites', where: 'Lock Specific Sites', page: 'sites.html', target: '#site-input', pro: true,
@@ -70,7 +70,7 @@ const SETTINGS_INDEX = [
     keywords: 'feedback request feature bug report suggestion idea email contact' },
   { title: 'Upcoming features', where: 'Roadmap', target: '#section-roadmap',
     keywords: 'roadmap upcoming future planned coming soon' },
-  { title: 'Reset all data', where: 'Danger Zone', target: '#section-danger',
+  { title: 'Reset all data', where: 'Reset TouchLock', target: '#section-danger',
     keywords: 'reset erase delete clear all data start over danger' },
   { title: 'Guided tour', where: 'Sidebar', target: '#btn-replay-tour',
     keywords: 'tour help walkthrough guide tutorial' },
@@ -197,13 +197,8 @@ function searchSettings(query) {
     }
     const el = document.querySelector(entry.target);
     if (!el) return;
-    const section = el.closest('.section');
-    const body = section && section.querySelector('.collapsible-body');
-    if (body && !body.classList.contains('expanded')) {
-      body.classList.add('expanded');
-      const chevron = section.querySelector('.collapsible-header .chevron');
-      if (chevron) chevron.classList.add('open');
-    }
+    const details = el.closest('details');
+    if (details) details.open = true;
     closeSidebar();
     revealSetting(el);
   }

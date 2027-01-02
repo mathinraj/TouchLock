@@ -54,7 +54,7 @@ Shared computers, open laptops, curious coworkers. TouchLock puts a real lock sc
 
 **Stay in control**
 - Changing your PIN, biometrics, recovery questions, locked sites, or duress PIN requires your PIN or fingerprint
-- Optionally skip the prompt for everyday changes (like removing a locked site) for 30 seconds to 5 minutes after you enter your PIN; PIN, biometrics, recovery and duress changes always ask
+- **Settings → Lock Specific Sites → Remember verification for site changes** lets you manage several sites with one PIN or biometric check. Choose Off (default), 30 seconds, 1 minute or 5 minutes. This timer does not apply to PIN, biometric, recovery or duress PIN changes.
 - Forgot your PIN? Answer 2 of your 3 security questions to reset it, from the lock screen or any "Confirm it's you" prompt
 - Search Settings to jump straight to any option (press <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd>)
 - Export your locked sites and lock settings to a file and import them in another browser (your PIN and fingerprint stay put)

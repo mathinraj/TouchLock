@@ -49,8 +49,7 @@
     else if (saved.securityQuestionsConfigured) {
       if (mode === 'sites') await finish();
       else show('lock');
-    } else if (saved.webauthnRegistered) show('sq');
-    else show('bio');
+    } else show('bio');
   }
 
   document.querySelectorAll('.mode-choice').forEach((btn) => {
@@ -79,9 +78,30 @@
   $('bio-name').textContent = platformAuthName();
   const interval = $('pin-interval');
   fillPinIntervals(interval, saved.pinRequiredEvery);
-  if (saved.webauthnRegistered) $('interval-field').classList.remove('hidden');
+
+  function showPinInterval() {
+    showMsg($('bio-msg'), 'Biometrics registered.', 'success');
+    $('bio-register').classList.add('hidden');
+    $('bio-skip').classList.add('hidden');
+    $('interval-field').classList.remove('hidden');
+    interval.focus();
+  }
+
+  $('bio-continue').addEventListener('click', async () => {
+    const button = $('bio-continue');
+    if (button.disabled) return;
+    button.disabled = true;
+    try {
+      await chrome.storage.local.set({ pinRequiredEvery: getPinInterval(interval.value) });
+      next();
+    } catch (_) {
+      showMsg($('bio-msg'), 'Could not save your PIN preference. Try again.', 'error');
+      button.disabled = false;
+    }
+  });
 
   async function prepareBiometrics() {
+    if (saved.webauthnRegistered) return showPinInterval();
     const blocker = await biometricBlocker();
     if (!blocker) return;
     showMsg($('bio-msg'), blocker, 'info');
@@ -100,8 +120,7 @@
     showMsg($('bio-msg'), 'Waiting for biometric verification…' + WEBAUTHN_PROMPT_HINT, 'info');
     try {
       await registerBiometric();
-      $('interval-field').classList.remove('hidden');
-      next();
+      showPinInterval();
     } catch (err) {
       showMsg($('bio-msg'), registrationErrorMessage(err), 'error');
     } finally {
@@ -123,9 +142,6 @@
     if (invalid) return showMsg($('sq-msg'), invalid, 'error');
     $('sq-save').disabled = true;
     await storeSecurityQuestions(ids, answers);
-    if (!$('interval-field').classList.contains('hidden')) {
-      await chrome.storage.local.set({ pinRequiredEvery: getPinInterval(interval.value) });
-    }
     next();
   });
 
