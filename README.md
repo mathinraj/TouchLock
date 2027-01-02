@@ -6,7 +6,7 @@
 
 **Lock your browser — or just your bank and email sites — with Touch ID, Windows Hello, or a PIN.**
 
-![Version](https://img.shields.io/badge/version-1.9.4-6366f1)
+![Version](https://img.shields.io/badge/version-1.9.5-6366f1)
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-22c55e)
 ![Chrome](https://img.shields.io/badge/Chrome-110%2B-4285F4?logo=googlechrome&logoColor=white)
 ![Edge](https://img.shields.io/badge/Edge-110%2B-0078D7?logo=microsoftedge&logoColor=white)
@@ -119,6 +119,14 @@ To run TouchLock from source:
 <summary><strong>Version history</strong></summary>
 
 Full release notes: [touchlock.vercel.app/changelog.html](https://touchlock.vercel.app/changelog.html) · [GitHub Releases](https://github.com/mathinraj/TouchLock/releases)
+
+**v1.9.5**
+- Fixes for core locking: tabs are no longer closed when a lock or restore fails, and "Lock tab" only reports success once the tab is actually locked
+- Setup is marked complete only after the last step, so an interrupted setup resumes where you left off
+- The optional periodic PIN check is off by default. When you turn it on, choose every 24 hours, 2 days or 5 days. It is offered in the fingerprint step of setup
+- "Don't ask again for" is now "Remember verification for site changes" (Off, 30 seconds, 1 minute or 5 minutes)
+- Settings redesigned with a protection overview, clearer groups and collapsible sections
+- Light and dark theme with a sun/moon toggle in Settings
 
 **v1.9.4**
 - Fixes for crashes on browsers without window or shortcut APIs (such as Firefox for Android)
